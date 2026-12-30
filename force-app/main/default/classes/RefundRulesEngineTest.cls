@@ -350,4 +350,64 @@ private class RefundRulesEngineTest {
             Assert.isTrue(list0(r.noticeNumbers).contains('19 USC 1514'), 'Cites the statute, got ' + r.noticeNumbers);
         }
     }
+
+    // ---- unsure inputs ----
+
+    @IsTest
+    static void unreadableRuleIsNotSkipped() {
+        for (String conditions : new List<String>{
+            'not json', '[{"field":"entry_type","operator":"contains","value":"0"}]', '[{"operator":"equals","value":"01"}]'
+        }) {
+            Refund_Rule__c bad = adHocRule('BAD-RULE', 'RESUBMIT', 'None', null);
+            bad.Conditions__c = conditions;
+            insert bad;
+            RefundRulesEngine.Result r = run(newCase(UNKNOWN), AS_OF);
+            Assert.areEqual('COUNSEL_REVIEW', r.route, conditions);
+            Assert.isTrue(r.needsHuman && r.message.contains('BAD-RULE'), 'Names the rule: ' + r.message);
+            delete bad;
+        }
+    }
+
+    @IsTest
+    static void missingCaseOrDateCouldNotBeChecked() {
+        Id caseId = newCase(DUTY);
+        for (RefundRulesEngine.Result r : new List<RefundRulesEngine.Result>{ run(caseId, null), run(null, AS_OF) }) {
+            Assert.areEqual('COUNSEL_REVIEW', r.route, 'No confident route');
+            Assert.isTrue(r.needsHuman && r.message.startsWith('I couldn\'t check this case'), r.message);
+        }
+    }
+
+    @IsTest
+    static void noteThatContradictsTheEntryIsAConflict() {
+        Id caseId = newCase(PSC);
+        Broker_Note__c note = new Broker_Note__c(Case__c = caseId, Raw_Text__c = 'Payment has posted.');
+        insert note;
+        // Marked Extracted, not Conflict: the engine must still notice that the entry says otherwise
+        insert new Case_Fact__c(
+            Case__c = caseId, Fact_Key__c = 'psc_payment_posted', Fact_Value__c = 'true', State__c = 'Extracted', Source_Note__c = note.Id
+        );
+        RefundRulesEngine.Result r = run(caseId, AS_OF);
+        Assert.areEqual('COUNSEL_REVIEW', r.route, 'A note never overrides the record');
+        Assert.areEqual(true, r.needsHuman, 'A person settles it');
+        String noteName = [SELECT Name FROM Broker_Note__c WHERE Id = :note.Id].Name;
+        Assert.isTrue(r.message.contains('the entry record') && r.message.contains(noteName), 'Names both sources: ' + r.message);
+    }
+
+    @IsTest
+    static void unconfirmedNoteFactIsDisclosed() {
+        Id caseId = newCase(INVALID_HTS, newEntry('06'));
+        insert new Case_Fact__c(Case__c = caseId, Fact_Key__c = CHANGES_IEEPA, Fact_Value__c = 'true', State__c = 'Extracted');
+        RefundRulesEngine.Result r = run(caseId, AS_OF);
+        assertRoute(r, 'COUNSEL_REVIEW', 'INVALID-HTS-02', 'Extracted fact is used');
+        Assert.isTrue(r.message.contains('not yet confirmed'), r.message);
+    }
+
+    @IsTest
+    static void factMarkedUnknownIsStillMissing() {
+        Id caseId = newCase(INVALID_HTS, newEntry('06'));
+        insert new Case_Fact__c(Case__c = caseId, Fact_Key__c = CHANGES_IEEPA, Fact_Value__c = 'false', State__c = 'Unknown');
+        RefundRulesEngine.Result r = run(caseId, AS_OF);
+        Assert.areEqual(null, r.route, 'No route on an unknown fact');
+        Assert.areEqual(new List<String>{ CHANGES_IEEPA }, r.missingFacts, 'Lists the fact');
+    }
 }
