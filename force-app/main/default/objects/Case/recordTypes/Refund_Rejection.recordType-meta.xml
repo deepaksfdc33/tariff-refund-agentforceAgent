@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<RecordType xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Refund_Rejection</fullName>
+    <active>true</active>
+    <businessProcess>Refund_Rejection</businessProcess>
+    <description>A rejected IEEPA tariff refund entry.</description>
+    <label>Refund Rejection</label>
+    <picklistValues>
+        <picklist>Error_Message__c</picklist>
+        <values>
+            <fullName>UNABLE TO CALCULATE DUTY-%27X%27 DUTY COMP CODE</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>PSC PAYMENT PROCESSING NOT COMPLETE</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>INVALID HTS</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>HTS RELATIONSHIP MISMATCH</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>ENTRY SUMMARY UNDER REVIEW</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>NO IEEPA HTS ON ENTRY</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>ENTRY SUMMARY IS IN FINAL LIQUIDATION STATUS</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>PROTEST ON ENTRY</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>REFUND STUCK%3A NO BANK DETAILS</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Unknown</fullName>
+            <default>false</default>
+        </values>
+    </picklistValues>
+</RecordType>

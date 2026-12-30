@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Entry__c</fullName>
+    <description>Rejected entry. Required for Refund Rejection cases by validation rule.</description>
+    <label>Entry</label>
+    <type>Lookup</type>
+    <referenceTo>Entry__c</referenceTo>
+    <relationshipName>Cases</relationshipName>
+    <relationshipLabel>Cases</relationshipLabel>
+    <deleteConstraint>SetNull</deleteConstraint>
+</CustomField>

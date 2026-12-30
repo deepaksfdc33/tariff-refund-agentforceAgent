@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>A proposed next action awaiting broker approval. Nothing is filed.</description>
+    <enableReports>true</enableReports>
+    <enableSearch>true</enableSearch>
+    <label>Draft Action</label>
+    <nameField>
+        <label>Draft Action Number</label>
+        <type>AutoNumber</type>
+        <displayFormat>DA-{000000}</displayFormat>
+    </nameField>
+    <pluralLabel>Draft Actions</pluralLabel>
+    <sharingModel>ControlledByParent</sharingModel>
+</CustomObject>

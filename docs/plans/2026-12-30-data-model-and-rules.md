@@ -68,7 +68,7 @@ Deploy with explicit `--source-dir` paths and `--test-level NoTestRun`; validate
 | DUTY-CALC-02 | same | [] | | RESUBMIT | 100 | 2026-12-21 | | false | CSMS 70729566 |
 | PSC-PAY-01 | PSC PAYMENT... | psc_payment_posted = false | psc_payment_posted | WAIT | 100 | 2026-12-21 | | false | CSMS 70729566 |
 | PSC-PAY-02 | same | psc_payment_posted = true | psc_payment_posted | RESUBMIT | 100 | 2026-12-21 | | false | CSMS 70729566 |
-| INVALID-HTS-01 | INVALID HTS | [] | | CORRECT_THEN_RESUBMIT | 100 | launch | | false | |
+| INVALID-HTS-01 | INVALID HTS | [] | | CORRECT_THEN_RESUBMIT | 100 | 2026-06-25 | | false | |
 | INVALID-HTS-02 | same | entry_type = 06, correction_touches_tariff_line = true | entry_type;correction_touches_tariff_line | COUNSEL_REVIEW | 10 | 2026-08-21 | | true | |
 | HTS-MISMATCH-01, -02 | HTS RELATIONSHIP MISMATCH | as INVALID-HTS-01, -02 | | | | | | | |
 | UNDER-REVIEW-01 | ENTRY SUMMARY UNDER REVIEW | [] | | WAIT | 100 | launch | | false | |
@@ -78,7 +78,7 @@ Deploy with explicit `--source-dir` paths and `--test-level NoTestRun`; validate
 | PROTEST-01 | PROTEST ON ENTRY | [] | | COUNSEL_REVIEW | 100 | launch | | true | |
 | BANK-01 | REFUND STUCK: NO BANK DETAILS | ach_enrolled = false | ach_enrolled | FIX_ACCOUNT | 100 | launch | | false | |
 
-"launch" = the CAPE launch date, confirmed from a source. FINAL-LIQ is split so a case dated before the class order never cites it. Fill blank notice cells only where a sourced notice supports the rule.
+"launch" = 2026-04-20 (CSMS 68396594). The two HTS messages were introduced on 2026-06-25 (CSMS 69056483), so their base rules start then. A rule never cites a notice that took effect after the rule did. FINAL-LIQ is split so a case dated before the class order never cites it. Fill blank notice cells only where a sourced notice supports the rule.
 Deadline_Basis__c = None everywhere unless a sourced notice states a day count that applies to that route.
 
 Notices: about 12, each found and read at its source, including CSMS 70729566 and the Dec 18, 2026 class order. Never invent a number, date or URL. If something can't be confirmed, take only what the project owner's brief says, start Summary__c with "UNVERIFIED: " and leave Source_URL__c blank. Summaries in our own words, two or three sentences. Fewer than 12 is better than padding.

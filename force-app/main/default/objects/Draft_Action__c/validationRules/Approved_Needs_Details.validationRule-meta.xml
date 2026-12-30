@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Approved_Needs_Details</fullName>
+    <active>true</active>
+    <description>Approved drafts need requester, approver and approval time.</description>
+    <errorConditionFormula>AND(ISPICKVAL(Approval_Status__c, 'Approved'), OR(ISBLANK(Requested_By__c), ISBLANK(Approved_By__c), ISBLANK(Approved_On__c)))</errorConditionFormula>
+    <errorMessage>Approved needs Requested By, Approved By and Approved On.</errorMessage>
+</ValidationRule>

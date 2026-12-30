@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Fact_Key__c</fullName>
+    <description>Which fact this records.</description>
+    <label>Fact Key</label>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>correction_touches_tariff_line</fullName>
+                <default>false</default>
+                <label>correction_touches_tariff_line</label>
+            </value>
+            <value>
+                <fullName>psc_payment_posted</fullName>
+                <default>false</default>
+                <label>psc_payment_posted</label>
+            </value>
+            <value>
+                <fullName>has_open_protest</fullName>
+                <default>false</default>
+                <label>has_open_protest</label>
+            </value>
+            <value>
+                <fullName>ach_enrolled</fullName>
+                <default>false</default>
+                <label>ach_enrolled</label>
+            </value>
+            <value>
+                <fullName>entry_type</fullName>
+                <default>false</default>
+                <label>entry_type</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

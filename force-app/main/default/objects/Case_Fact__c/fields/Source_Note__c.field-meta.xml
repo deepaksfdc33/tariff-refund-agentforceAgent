@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Source_Note__c</fullName>
+    <description>Broker note the fact was read from.</description>
+    <label>Source Note</label>
+    <type>Lookup</type>
+    <referenceTo>Broker_Note__c</referenceTo>
+    <relationshipName>Case_Facts</relationshipName>
+    <relationshipLabel>Case Facts</relationshipLabel>
+    <deleteConstraint>SetNull</deleteConstraint>
+</CustomField>

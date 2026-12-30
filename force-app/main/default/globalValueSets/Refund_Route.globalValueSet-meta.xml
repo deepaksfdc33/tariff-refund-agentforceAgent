@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GlobalValueSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <customValue>
+        <fullName>RESUBMIT</fullName>
+        <default>false</default>
+        <label>RESUBMIT</label>
+    </customValue>
+    <customValue>
+        <fullName>CORRECT_THEN_RESUBMIT</fullName>
+        <default>false</default>
+        <label>CORRECT_THEN_RESUBMIT</label>
+    </customValue>
+    <customValue>
+        <fullName>WAIT</fullName>
+        <default>false</default>
+        <label>WAIT</label>
+    </customValue>
+    <customValue>
+        <fullName>FIX_ACCOUNT</fullName>
+        <default>false</default>
+        <label>FIX_ACCOUNT</label>
+    </customValue>
+    <customValue>
+        <fullName>DROP</fullName>
+        <default>false</default>
+        <label>DROP</label>
+    </customValue>
+    <customValue>
+        <fullName>COUNSEL_REVIEW</fullName>
+        <default>false</default>
+        <label>COUNSEL_REVIEW</label>
+    </customValue>
+    <description>Next step for a rejected refund entry.</description>
+    <masterLabel>Refund Route</masterLabel>
+    <sorted>false</sorted>
+</GlobalValueSet>

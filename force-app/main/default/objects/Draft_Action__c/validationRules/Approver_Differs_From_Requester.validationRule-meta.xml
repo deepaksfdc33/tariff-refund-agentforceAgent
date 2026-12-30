@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Approver_Differs_From_Requester</fullName>
+    <active>true</active>
+    <description>Requester and approver must be different users.</description>
+    <errorConditionFormula>AND(NOT(ISBLANK(Requested_By__c)), NOT(ISBLANK(Approved_By__c)), Requested_By__c = Approved_By__c)</errorConditionFormula>
+    <errorDisplayField>Approved_By__c</errorDisplayField>
+    <errorMessage>The approver must be different from the requester.</errorMessage>
+</ValidationRule>

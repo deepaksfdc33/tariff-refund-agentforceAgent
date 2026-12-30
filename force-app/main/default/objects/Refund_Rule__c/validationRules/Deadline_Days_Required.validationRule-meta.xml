@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Deadline_Days_Required</fullName>
+    <active>true</active>
+    <description>Deadline Days is required when there is a deadline basis.</description>
+    <errorConditionFormula>AND(NOT(ISBLANK(TEXT(Deadline_Basis__c))), NOT(ISPICKVAL(Deadline_Basis__c, 'None')), ISBLANK(Deadline_Days__c))</errorConditionFormula>
+    <errorDisplayField>Deadline_Days__c</errorDisplayField>
+    <errorMessage>Enter Deadline Days when Deadline Basis is not None.</errorMessage>
+</ValidationRule>

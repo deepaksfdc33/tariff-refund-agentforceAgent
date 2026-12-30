@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>Free-text note from a broker about a rejection. Untrusted input.</description>
+    <enableReports>true</enableReports>
+    <enableSearch>true</enableSearch>
+    <label>Broker Note</label>
+    <nameField>
+        <label>Broker Note Number</label>
+        <type>AutoNumber</type>
+        <displayFormat>BN-{000000}</displayFormat>
+    </nameField>
+    <pluralLabel>Broker Notes</pluralLabel>
+    <sharingModel>ReadWrite</sharingModel>
+</CustomObject>

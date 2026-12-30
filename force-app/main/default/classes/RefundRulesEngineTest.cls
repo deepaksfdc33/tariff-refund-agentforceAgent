@@ -1,0 +1,285 @@
+@IsTest
+private class RefundRulesEngineTest {
+    private static final String DUTY = 'UNABLE TO CALCULATE DUTY-\'X\' DUTY COMP CODE';
+    private static final String PSC = 'PSC PAYMENT PROCESSING NOT COMPLETE';
+    private static final String INVALID_HTS = 'INVALID HTS';
+    private static final String MISMATCH = 'HTS RELATIONSHIP MISMATCH';
+    private static final String UNDER_REVIEW = 'ENTRY SUMMARY UNDER REVIEW';
+    private static final String NO_IEEPA = 'NO IEEPA HTS ON ENTRY';
+    private static final String FINAL_LIQ = 'ENTRY SUMMARY IS IN FINAL LIQUIDATION STATUS';
+    private static final String PROTEST = 'PROTEST ON ENTRY';
+    private static final String NO_BANK = 'REFUND STUCK: NO BANK DETAILS';
+    // No CSV rule covers this message, so ad-hoc tie and deadline rules use it
+    private static final String UNKNOWN = 'Unknown';
+    private static final String TOUCHES = 'correction_touches_tariff_line';
+    private static final String NO_RULE = 'I couldn\'t check this case: no rule covers this rejection on that date.';
+    private static final Date AS_OF = Date.newInstance(2026, 12, 29);
+
+    private static Integer entryCount = 0;
+
+    @TestSetup
+    static void setup() {
+        Test.loadData(Refund_Rule__c.SObjectType, 'Refund_Rules');
+    }
+
+    // ---- builders ----
+
+    private static Entry__c newEntry(String entryType) {
+        entryCount++;
+        String suffix = String.valueOf(entryCount).leftPad(4, '0');
+        return new Entry__c(Name = 'Test entry ' + suffix, Entry_Number__c = 'TST-000' + suffix + '-1', Entry_Type__c = entryType);
+    }
+
+    private static Id newCase(String message) {
+        return newCase(message, newEntry('01'), true);
+    }
+
+    private static Id newCase(String message, Entry__c entry) {
+        return newCase(message, entry, true);
+    }
+
+    private static Id newCase(String message, Entry__c entry, Boolean achEnrolled) {
+        Account importer = new Account(Name = 'Test Importer', ACH_Enrolled__c = achEnrolled);
+        insert importer;
+        entry.Importer__c = importer.Id;
+        insert entry;
+        Case c = new Case(
+            RecordTypeId = Schema.SObjectType.Case.getRecordTypeInfosByDeveloperName().get('Refund_Rejection').getRecordTypeId(),
+            Entry__c = entry.Id,
+            Error_Message__c = message
+        );
+        insert c;
+        return c.Id;
+    }
+
+    private static void addFact(Id caseId, String key, String value) {
+        insert new Case_Fact__c(Case__c = caseId, Fact_Key__c = key, Fact_Value__c = value, State__c = 'Confirmed');
+    }
+
+    private static Refund_Rule__c adHocRule(String key, String route, String basis, Integer days) {
+        return new Refund_Rule__c(
+            Name = key, Rule_Key__c = key, Error_Message__c = UNKNOWN, Conditions__c = '[]', Route__c = route,
+            Priority__c = 100, Effective_From__c = Date.newInstance(2026, 1, 1), Deadline_Basis__c = basis, Deadline_Days__c = days
+        );
+    }
+
+    private static RefundRulesEngine.Result run(Id caseId, Date asOf) {
+        return RefundRulesEngine.evaluate(caseId, asOf);
+    }
+
+    private static List<String> list0(List<String> values) {
+        return values == null ? new List<String>() : values;
+    }
+
+    private static void assertRoute(RefundRulesEngine.Result r, String route, String ruleKey, String why) {
+        Assert.areEqual(route, r.route, why + ': route');
+        Assert.areEqual(ruleKey, r.ruleKey, why + ': rule');
+    }
+
+    // ---- behaviour tests ----
+
+    @IsTest
+    static void dutyCalculationChangesRouteOnStartDate() {
+        Id caseId = newCase(DUTY);
+        assertRoute(run(caseId, Date.newInstance(2026, 12, 20)), 'COUNSEL_REVIEW', 'DUTY-CALC-01', 'Day before the fix');
+        RefundRulesEngine.Result later = run(caseId, Date.newInstance(2026, 12, 21));
+        assertRoute(later, 'RESUBMIT', 'DUTY-CALC-02', 'Start date applies');
+        Assert.isTrue(list0(later.noticeNumbers).contains('CSMS 70729566'), 'Cites CSMS 70729566, got ' + later.noticeNumbers);
+    }
+
+    @IsTest
+    static void pscPaymentWaitsUntilPosted() {
+        Id unposted = newCase(PSC);
+        Entry__c paid = newEntry('01');
+        paid.Correction_Payment_Posted__c = true;
+        Id posted = newCase(PSC, paid);
+
+        RefundRulesEngine.Result earlier = run(unposted, Date.newInstance(2026, 12, 20));
+        assertRoute(earlier, 'COUNSEL_REVIEW', null, 'No PSC rule before 2026-12-21');
+        Assert.areEqual(NO_RULE, earlier.message, 'No rule message');
+        assertRoute(run(unposted, Date.newInstance(2026, 12, 21)), 'WAIT', 'PSC-PAY-01', 'Payment not posted');
+        assertRoute(run(posted, Date.newInstance(2026, 12, 21)), 'RESUBMIT', 'PSC-PAY-02', 'Payment posted');
+    }
+
+    @IsTest
+    static void invalidHtsType06TouchingTariffLineNeedsCounsel() {
+        assertHtsSplit(INVALID_HTS, 'INVALID-HTS');
+    }
+
+    @IsTest
+    static void htsMismatchType06TouchingTariffLineNeedsCounsel() {
+        assertHtsSplit(MISMATCH, 'HTS-MISMATCH');
+    }
+
+    private static void assertHtsSplit(String message, String prefix) {
+        Id touching = newCase(message, newEntry('06'));
+        addFact(touching, TOUCHES, 'true');
+        Id notTouching = newCase(message, newEntry('06'));
+        addFact(notTouching, TOUCHES, 'false');
+        Id type01 = newCase(message, newEntry('01'));
+        addFact(type01, TOUCHES, 'true');
+        Date start = Date.newInstance(2026, 8, 21);
+
+        assertRoute(run(touching, start.addDays(-1)), 'CORRECT_THEN_RESUBMIT', prefix + '-01', 'Type 06 touching, 2026-08-20');
+        RefundRulesEngine.Result later = run(touching, start);
+        assertRoute(later, 'COUNSEL_REVIEW', prefix + '-02', 'Type 06 touching, 2026-08-21');
+        Assert.areEqual(true, later.needsHuman, 'Type 06 touching needs a human');
+        assertRoute(run(type01, start), 'CORRECT_THEN_RESUBMIT', prefix + '-01', 'Type 01');
+        assertRoute(run(notTouching, start), 'CORRECT_THEN_RESUBMIT', prefix + '-01', 'Type 06 not touching');
+    }
+
+    @IsTest
+    static void missingTouchesFactIsReportedForType06() {
+        RefundRulesEngine.Result r = run(newCase(INVALID_HTS, newEntry('06')), AS_OF);
+        Assert.isTrue(list0(r.missingFacts).contains(TOUCHES), 'Lists the missing fact, got ' + r.missingFacts);
+        Assert.areEqual(null, r.route, 'No route while the fact is missing');
+    }
+
+    @IsTest
+    static void absentTouchesFactIsNotMissingForType01() {
+        RefundRulesEngine.Result r = run(newCase(INVALID_HTS, newEntry('01')), AS_OF);
+        Assert.isFalse(list0(r.missingFacts).contains(TOUCHES), 'Type 01 does not need the fact');
+        assertRoute(r, 'CORRECT_THEN_RESUBMIT', 'INVALID-HTS-01', 'Type 01 without the fact');
+    }
+
+    @IsTest
+    static void underReviewWaits() {
+        assertRoute(run(newCase(UNDER_REVIEW), AS_OF), 'WAIT', 'UNDER-REVIEW-01', 'Under review');
+    }
+
+    @IsTest
+    static void noIeepaLineIsDroppedByAHuman() {
+        RefundRulesEngine.Result r = run(newCase(NO_IEEPA), AS_OF);
+        assertRoute(r, 'DROP', 'NO-IEEPA-01', 'No IEEPA HTS');
+        Assert.areEqual(true, r.needsHuman, 'Dropping needs a human');
+    }
+
+    @IsTest
+    static void finalLiquidationCitesClassOrderOnlyFromDec18() {
+        String classOrder = [SELECT Notice_Number__c FROM Refund_Rule__c WHERE Rule_Key__c = 'FINAL-LIQ-02'].Notice_Number__c;
+        Assert.isTrue(String.isNotBlank(classOrder), 'FINAL-LIQ-02 names the class order');
+        Id caseId = newCase(FINAL_LIQ);
+
+        RefundRulesEngine.Result earlier = run(caseId, Date.newInstance(2026, 12, 17));
+        assertRoute(earlier, 'COUNSEL_REVIEW', 'FINAL-LIQ-01', 'Before the order');
+        Assert.isFalse(list0(earlier.noticeNumbers).contains(classOrder), 'Must not cite a later order');
+        RefundRulesEngine.Result later = run(caseId, Date.newInstance(2026, 12, 18));
+        assertRoute(later, 'COUNSEL_REVIEW', 'FINAL-LIQ-02', 'From the order date');
+        Assert.isTrue(list0(later.noticeNumbers).contains(classOrder), 'Cites the order, got ' + later.noticeNumbers);
+    }
+
+    @IsTest
+    static void protestNeedsCounsel() {
+        assertRoute(run(newCase(PROTEST), AS_OF), 'COUNSEL_REVIEW', 'PROTEST-01', 'Protest');
+    }
+
+    @IsTest
+    static void missingBankDetailsFixesAccount() {
+        assertRoute(run(newCase(NO_BANK, newEntry('01'), false), AS_OF), 'FIX_ACCOUNT', 'BANK-01', 'No ACH');
+    }
+
+    @IsTest
+    static void noRuleOnThatDateSaysItCouldNotCheck() {
+        assertNoRule(newCase(PSC), Date.newInstance(2026, 12, 20));
+    }
+
+    @IsTest
+    static void unknownMessageSaysItCouldNotCheck() {
+        assertNoRule(newCase(UNKNOWN), AS_OF);
+    }
+
+    @IsTest
+    static void blankMessageSaysItCouldNotCheck() {
+        assertNoRule(newCase(null), AS_OF);
+    }
+
+    private static void assertNoRule(Id caseId, Date asOf) {
+        RefundRulesEngine.Result r = run(caseId, asOf);
+        assertRoute(r, 'COUNSEL_REVIEW', null, 'No rule');
+        Assert.areEqual(NO_RULE, r.message, 'Exact no-rule wording');
+    }
+
+    @IsTest
+    static void tiedPriorityGoesToAHuman() {
+        insert new List<Refund_Rule__c>{
+            adHocRule('TIE-A', 'RESUBMIT', 'None', null),
+            adHocRule('TIE-B', 'WAIT', 'None', null)
+        };
+        RefundRulesEngine.Result r = run(newCase(UNKNOWN), AS_OF);
+        Assert.areEqual('COUNSEL_REVIEW', r.route, 'A tie is not guessed');
+        Assert.areEqual(true, r.needsHuman, 'A tie needs a human');
+    }
+
+    @IsTest
+    static void conflictingFactNamesBothSources() {
+        Id caseId = newCase(INVALID_HTS, newEntry('06'));
+        List<Broker_Note__c> notes = new List<Broker_Note__c>{
+            new Broker_Note__c(Case__c = caseId, Raw_Text__c = 'The correction changes the tariff line.'),
+            new Broker_Note__c(Case__c = caseId, Raw_Text__c = 'The correction leaves the tariff line alone.')
+        };
+        insert notes;
+        List<Case_Fact__c> facts = new List<Case_Fact__c>();
+        for (Integer i = 0; i < 2; i++) {
+            facts.add(new Case_Fact__c(
+                Case__c = caseId, Fact_Key__c = TOUCHES, Fact_Value__c = i == 0 ? 'true' : 'false', State__c = 'Conflict',
+                Source_Note__c = notes[i].Id, Source_Quote__c = notes[i].Raw_Text__c
+            ));
+        }
+        insert facts;
+
+        RefundRulesEngine.Result r = run(caseId, AS_OF);
+        Assert.areEqual(true, r.needsHuman, 'Conflicting facts need a human');
+        Assert.isNotNull(r.message, 'Conflict is explained');
+        for (Broker_Note__c note : [SELECT Name FROM Broker_Note__c WHERE Case__c = :caseId]) {
+            Assert.isTrue(r.message.contains(note.Name), 'Message names source ' + note.Name + ': ' + r.message);
+        }
+    }
+
+    @IsTest
+    static void futureDeadlineFromEntryDateIsReturned() {
+        insert adHocRule('DL-ENTRY', 'RESUBMIT', 'Entry date', 40);
+        Entry__c e = newEntry('01');
+        e.Entry_Date__c = AS_OF.addDays(-10);
+        RefundRulesEngine.Result r = run(newCase(UNKNOWN, e), AS_OF);
+        assertRoute(r, 'RESUBMIT', 'DL-ENTRY', 'Deadline ahead');
+        Assert.areEqual(AS_OF.addDays(30), r.deadline, 'Entry date plus 40 days');
+    }
+
+    @IsTest
+    static void futureDeadlineFromLiquidationDateIsReturned() {
+        insert adHocRule('DL-LIQ', 'RESUBMIT', 'Liquidation date', 40);
+        Entry__c e = newEntry('01');
+        e.Entry_Date__c = AS_OF.addDays(-100);
+        e.Liquidation_Date__c = AS_OF.addDays(-20);
+        RefundRulesEngine.Result r = run(newCase(UNKNOWN, e), AS_OF);
+        assertRoute(r, 'RESUBMIT', 'DL-LIQ', 'Deadline ahead');
+        Assert.areEqual(AS_OF.addDays(20), r.deadline, 'Liquidation date plus 40 days');
+    }
+
+    @IsTest
+    static void passedDeadlineNeverResubmits() {
+        insert adHocRule('DL-PAST', 'RESUBMIT', 'Entry date', 9);
+        Entry__c e = newEntry('01');
+        e.Entry_Date__c = AS_OF.addDays(-10);
+        RefundRulesEngine.Result r = run(newCase(UNKNOWN, e), AS_OF);
+        Assert.areEqual('COUNSEL_REVIEW', r.route, 'Deadline passed yesterday');
+    }
+
+    @IsTest
+    static void deadlineOnAsOfDateIsNotPassed() {
+        insert adHocRule('DL-TODAY', 'RESUBMIT', 'Entry date', 10);
+        Entry__c e = newEntry('01');
+        e.Entry_Date__c = AS_OF.addDays(-10);
+        RefundRulesEngine.Result r = run(newCase(UNKNOWN, e), AS_OF);
+        assertRoute(r, 'RESUBMIT', 'DL-TODAY', 'Due today');
+        Assert.areEqual(AS_OF, r.deadline, 'Deadline is the as-of date');
+    }
+
+    @IsTest
+    static void effectiveToIsExclusive() {
+        Refund_Rule__c oldRule = [SELECT Effective_To__c FROM Refund_Rule__c WHERE Rule_Key__c = 'DUTY-CALC-01'];
+        Id caseId = newCase(DUTY);
+        Assert.areEqual('DUTY-CALC-01', run(caseId, oldRule.Effective_To__c.addDays(-1)).ruleKey, 'In force the day before Effective_To');
+        Assert.areEqual('DUTY-CALC-02', run(caseId, oldRule.Effective_To__c).ruleKey, 'Not in force on Effective_To');
+    }
+}

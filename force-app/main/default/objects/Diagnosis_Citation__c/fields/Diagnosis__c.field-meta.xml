@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Diagnosis__c</fullName>
+    <description>Diagnosis that cites the notice.</description>
+    <label>Diagnosis</label>
+    <type>MasterDetail</type>
+    <referenceTo>Diagnosis__c</referenceTo>
+    <relationshipName>Citations</relationshipName>
+    <relationshipLabel>Citations</relationshipLabel>
+    <relationshipOrder>0</relationshipOrder>
+    <reparentableMasterDetail>false</reparentableMasterDetail>
+    <writeRequiresMasterRead>true</writeRequiresMasterRead>
+</CustomField>

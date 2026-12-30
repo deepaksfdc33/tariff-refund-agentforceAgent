@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Rejected_Refund_Entries</fullName>
+    <columns>CASES.CASE_NUMBER</columns>
+    <columns>Entry__c</columns>
+    <columns>Error_Message__c</columns>
+    <columns>Rejected_On__c</columns>
+    <columns>Amount_At_Risk__c</columns>
+    <columns>Action_Deadline__c</columns>
+    <columns>Days_To_Deadline__c</columns>
+    <columns>CASES.STATUS</columns>
+    <filterScope>Everything</filterScope>
+    <filters>
+        <field>CASES.RECORDTYPE</field>
+        <operation>equals</operation>
+        <value>Case.Refund_Rejection</value>
+    </filters>
+    <label>Rejected Refund Entries</label>
+</ListView>

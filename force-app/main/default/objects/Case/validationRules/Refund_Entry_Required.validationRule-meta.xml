@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Refund_Entry_Required</fullName>
+    <active>true</active>
+    <description>Refund Rejection cases need an entry.</description>
+    <errorConditionFormula>AND(RecordType.DeveloperName = 'Refund_Rejection', ISBLANK(Entry__c))</errorConditionFormula>
+    <errorDisplayField>Entry__c</errorDisplayField>
+    <errorMessage>Entry is required for a Refund Rejection case.</errorMessage>
+</ValidationRule>

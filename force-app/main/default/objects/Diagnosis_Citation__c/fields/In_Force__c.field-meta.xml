@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>In_Force__c</fullName>
+    <description>The notice was in force on the as-of date.</description>
+    <label>In Force</label>
+    <type>Checkbox</type>
+    <defaultValue>false</defaultValue>
+</CustomField>

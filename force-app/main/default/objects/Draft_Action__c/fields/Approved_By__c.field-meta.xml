@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Approved_By__c</fullName>
+    <description>User who approved the draft.</description>
+    <label>Approved By</label>
+    <type>Lookup</type>
+    <referenceTo>User</referenceTo>
+    <relationshipName>Draft_Actions_Approved</relationshipName>
+    <relationshipLabel>Draft Actions Approved</relationshipLabel>
+    <deleteConstraint>SetNull</deleteConstraint>
+</CustomField>

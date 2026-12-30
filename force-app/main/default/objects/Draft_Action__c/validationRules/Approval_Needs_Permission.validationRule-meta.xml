@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Approval_Needs_Permission</fullName>
+    <active>true</active>
+    <description>Only a permitted user can approve or reject, and only as themselves.</description>
+    <errorConditionFormula>AND(OR(ISNEW(), ISCHANGED(Approval_Status__c)), OR(ISPICKVAL(Approval_Status__c, 'Approved'), ISPICKVAL(Approval_Status__c, 'Rejected')), OR(NOT($Permission.Approve_Refund_Drafts), AND(ISPICKVAL(Approval_Status__c, 'Approved'), CASESAFEID(Approved_By__c) &lt;&gt; CASESAFEID($User.Id))))</errorConditionFormula>
+    <errorDisplayField>Approval_Status__c</errorDisplayField>
+    <errorMessage>You need the Approve Refund Drafts permission, and Approved By must be you.</errorMessage>
+</ValidationRule>
