@@ -134,7 +134,9 @@ public with sharing class RefundDiagnoser {
             lines.add('This is the answer for ' + String.valueOf(asOf) + ', not for today.');
         }
         lines.add(answer.route == null ? 'Route: none yet.' : 'Route: ' + answer.route + ' - ' + MEANINGS.get(answer.route) + '.');
-        lines.add('A person must decide: ' + (answer.needsHuman ? 'yes' : 'no') + '.');
+        if (answer.needsHuman) {
+            lines.add('A person must decide.');
+        }
         lines.add(answer.message);
         if (!answer.missingFacts.isEmpty()) {
             lines.add('Missing facts: ' + String.join(answer.missingFacts, ', ') + '.');

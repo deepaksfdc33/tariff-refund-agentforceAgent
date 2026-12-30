@@ -260,7 +260,7 @@ private class RefundActionsTest {
         Assert.areEqual(saved.Id, after.Current_Diagnosis__c);
         Assert.areEqual(saved.Deadline__c, after.Action_Deadline__c);
         assertContains(r.message, 'Route: RESUBMIT - file the entry again on a new CAPE declaration.');
-        assertContains(r.message, 'A person must decide: no.');
+        Assert.isFalse(r.message.contains('A person must decide'), 'Not mentioned when no person is needed: ' + r.message);
         assertContains(r.message, ', 70 days left from ' + String.valueOf(Date.today()));
         assertContains(r.message, 'CSMS 70729566 | Customs notice | effective 2026-12-21 | ');
         Assert.isFalse(r.message.contains('not for today'));
@@ -548,5 +548,27 @@ private class RefundActionsTest {
         assertContains(results[1].message, '(Correction request)');
         Assert.isFalse(results[2].requested);
         Assert.areEqual(2, [SELECT COUNT() FROM Draft_Action__c]);
+    }
+
+    @IsTest
+    static void quoteMustBeAboutTheFact() {
+        Case c = newCase('Test Co', INVALID_HTS, newEntry('06'), 1);
+        String text = 'Liquidation was back in September. Each line uses 9903.01.25. Entry type 06, banking is set up.';
+        Broker_Note__c note = newNote(c, text, 1);
+        // The words are in the note, but they don't support the fact
+        for (List<String> bad : new List<List<String>>{
+            new List<String>{ 'entry_type', '01', 'Liquidation was back in September.' },
+            new List<String>{ 'entry_type', '01', 'Each line uses 9903.01.25.' },
+            new List<String>{ CHANGES_IEEPA, 'false', 'Liquidation was back in September.' },
+            new List<String>{ 'ach_enrolled', 'true', 'Each line uses 9903.01.25.' },
+            new List<String>{ 'has_open_protest', 'false', 'Liquidation was back in September.' },
+            new List<String>{ 'psc_payment_posted', 'true', 'Liquidation was back in September.' }
+        }) {
+            BrokerNoteFactKeeper.Result r = keep(fact(c.Id, note.Name, bad[0], bad[1], bad[2]));
+            Assert.isFalse(r.saved, bad[0] + ' kept from: ' + bad[2]);
+            assertContains(r.message, 'doesn\'t say anything about ' + bad[0]);
+        }
+        Assert.areEqual(0, [SELECT COUNT() FROM Case_Fact__c], 'Nothing was kept');
+        Assert.isTrue(keep(fact(c.Id, note.Name, 'entry_type', '06', 'Entry type 06, banking')).saved, 'A quote about the fact is kept');
     }
 }

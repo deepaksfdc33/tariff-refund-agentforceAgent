@@ -3,6 +3,14 @@
  * is literally in the note. A fact that disagrees with the record or another fact is kept as a Conflict.
  */
 public with sharing class BrokerNoteFactKeeper {
+    // A quote must mention what the fact is about, or a true quote could be used to support an unrelated fact
+    private static final Map<String, String> SUBJECT_WORDS = new Map<String, String>{
+        'correction_changes_ieepa_number' => 'ieepa|chapter 99|9903',
+        'psc_payment_posted' => 'payments?|paid',
+        'has_open_protest' => 'protests?',
+        'ach_enrolled' => 'ach|bank|banking'
+    };
+
     public class Request {
         @InvocableVariable(label='case_id' description='Case Id or case number' required=true)
         public String case_id;
@@ -141,6 +149,8 @@ public with sharing class BrokerNoteFactKeeper {
             refuse(res, 'the quote must be 10 to 255 characters copied from the note.');
         } else if (source.Raw_Text__c == null || !source.Raw_Text__c.contains(quote)) {
             refuse(res, 'the quote is not word for word in note ' + source.Name + '.');
+        } else if (!mentionsSubject(quote, key, value)) {
+            refuse(res, 'the quote doesn\'t say anything about ' + key + '.');
         }
         if (res.message != null) {
             return;
@@ -186,6 +196,12 @@ public with sharing class BrokerNoteFactKeeper {
             + (disagreeing.isEmpty() ? '' : '\nIt disagrees: broker note ' + source.Name + ' says ' + value + ', but '
                 + String.join(disagreeing, ' and ') + '. A person must settle this.')
             + '\nDiagnose the case again to use it.';
+    }
+
+    /** For entry_type the quote must say "type" and the value. An unlisted key is refused, not waved through. */
+    private static Boolean mentionsSubject(String quote, String key, String value) {
+        String words = key == 'entry_type' ? 'type\\W+(is )?' + value : SUBJECT_WORDS.get(key);
+        return words != null && Pattern.compile('(?i)\\b(' + words + ')\\b').matcher(quote).find();
     }
 
     private static void refuse(Result res, String reason) {
