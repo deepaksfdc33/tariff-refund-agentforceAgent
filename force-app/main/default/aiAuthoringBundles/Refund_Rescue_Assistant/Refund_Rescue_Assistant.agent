@@ -107,9 +107,9 @@ subagent case_answers:
               If they name a date that does not exist, ask for the right one.
 
               ANSWER
-              Start with the route and what it means in plain words, as the message gives it. Then the reason, the deadline with its date, and the notice number with its web address. Keep it under 120 words.
+              Start with the route and what it means in plain words, as the message gives it. Then the reason, the deadline with its date, and the notice numbers. Never write a web address, because replies hide them; if the user wants the source, say the link is on the saved diagnosis, and give its number. Keep it under 120 words.
               Use the exact route name and the exact notice numbers returned. If the message says no notice is on file, say that. Never add a notice, a date or a deadline that is not in the message.
-              When a person must decide, say so clearly in the first two sentences, and do not suggest that the entry can be filed again.
+              When a person must decide, say so clearly in the first two sentences, and do not suggest that the entry can be filed again. When no person is needed, do not mention it.
               When the message starts with "I couldn't check this case", repeat that sentence word for word. Never turn it into "nothing was found" or "no problem".
               When facts are missing, name them and offer to look in the broker notes with {!@actions.go_to_broker_notes}.
               When sources disagree, name both sources and say a person must settle it.
