@@ -10,3 +10,5 @@ vscode-kickoff-prompt.md
 
 # Numbered agent versions: keep only the unnumbered agent folder
 force-app/main/default/aiAuthoringBundles/*_[0-9]*/
+force-app/main/default/aiAgents/
+force-app/main/default/aiAgentDefinitionVersions/

@@ -15,9 +15,13 @@ private class RefundDataModelTest {
     }
 
     private static Draft_Action__c newDraft() {
-        Case c = new Case(RecordTypeId = refundRecordType(), Entry__c = newEntry().Id);
+        // Approval runs the rules again, so the diagnosis must be one the rules really give today
+        Test.loadData(Refund_Rule__c.SObjectType, 'Refund_Rules');
+        Case c = new Case(
+            RecordTypeId = refundRecordType(), Entry__c = newEntry().Id, Error_Message__c = 'UNABLE TO CALCULATE DUTY-\'X\' DUTY COMP CODE'
+        );
         insert c;
-        Diagnosis__c diagnosis = new Diagnosis__c(Case__c = c.Id);
+        Diagnosis__c diagnosis = new Diagnosis__c(Case__c = c.Id, Route__c = 'RESUBMIT');
         insert diagnosis;
         Draft_Action__c draft = new Draft_Action__c(
             Diagnosis__c = diagnosis.Id, Approval_Status__c = 'Requested', Requested_By__c = UserInfo.getUserId()
@@ -108,9 +112,20 @@ private class RefundDataModelTest {
     @IsTest
     static void requesterCannotAlsoBeApprover() {
         Draft_Action__c draft = newDraft();
-        // Status stays Requested, so only the requester/approver rule can fire
-        draft.Approved_By__c = draft.Requested_By__c;
-        assertBlockedByValidation(draft, 'Same requester and approver');
+        // The requester holds the permission, so only the requester/approver rule can fire
+        User broker = newUser('Refund_Broker');
+        draft.Requested_By__c = broker.Id;
+        update draft;
+
+        System.runAs(broker) {
+            try {
+                update as user new Draft_Action__c(Id = draft.Id, Approval_Status__c = 'Approved');
+                Assert.fail('Same requester and approver: expected a validation rule to block this');
+            } catch (DmlException e) {
+                Assert.areEqual(StatusCode.FIELD_CUSTOM_VALIDATION_EXCEPTION, e.getDmlType(0), e.getMessage());
+                Assert.isTrue(e.getMessage().contains('different from the requester'), e.getMessage());
+            }
+        }
     }
 
     @IsTest
@@ -140,10 +155,8 @@ private class RefundDataModelTest {
             update as user new Draft_Action__c(Id = draft.Id, Approval_Status__c = 'Rejected');
             update as user new Draft_Action__c(Id = draft.Id, Approval_Status__c = 'Requested');
             assertAccessDenied(new Draft_Action__c(Id = draft.Id, Approved_By__c = broker.Id), 'Broker cannot type the approver');
-            // The stamp fields are read-only to the broker, so the approval is written in system mode
-            update as system new Draft_Action__c(
-                Id = draft.Id, Approval_Status__c = 'Approved', Approved_By__c = broker.Id, Approved_On__c = System.now()
-            );
+            // Status alone: the trigger stamps the approver and time, which the broker can't type
+            update as user new Draft_Action__c(Id = draft.Id, Approval_Status__c = 'Approved');
         }
 
         Draft_Action__c saved = [SELECT Approval_Status__c, Approved_By__c FROM Draft_Action__c WHERE Id = :draft.Id];
