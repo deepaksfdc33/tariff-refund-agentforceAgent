@@ -48,7 +48,7 @@ UNABLE TO CALCULATE DUTY-'X' DUTY COMP CODE | PSC PAYMENT PROCESSING NOT COMPLET
 **Custom permission** `Approve_Refund_Drafts`.
 
 **Permission sets** (no viewAll/modifyAll, no delete anywhere; leave universally required and master-detail fields out of fieldPermissions; formula and roll-up read-only; both get the app, tabs, the Case record type, and Account/Case/Contact object access that dependencies demand):
-- `Refund_Analyst`: Case read/create/edit; Entry, Entry Line, Account read; Broker_Note create+read, NO edit; Case_Fact read/create/edit; Refund_Rule and Guidance_Notice read; Diagnosis read only (Apex writes it as system); Citation read+create, no edit; Draft_Action read+create, all approval fields and Draft_Text read-only; Eval_Result read. No custom permission.
+- `Refund_Analyst`: Case read/create/edit; Entry, Entry Line, Account read; Broker_Note create+read, NO edit; Case_Fact read/create/edit; Refund_Rule and Guidance_Notice read; Diagnosis and Citation read only (Apex writes them as system); Draft_Action read+create, all approval fields and Draft_Text read-only; Eval_Result read. No custom permission.
 - `Refund_Broker`: read on all; Draft_Action edit with only Approval_Status__c editable; custom permission Approve_Refund_Drafts.
 - Both: Action_Deadline__c, Current_Diagnosis__c, Draft_Text__c read-only.
 - `Refund_Admin`: full field and object access (create/read/edit/delete) for data loads and tests by the project owner, WITHOUT the approval custom permission.
@@ -79,7 +79,7 @@ Deploy with explicit `--source-dir` paths and `--test-level NoTestRun`; validate
 | BANK-01 | REFUND STUCK: NO BANK DETAILS | ach_enrolled = false | ach_enrolled | FIX_ACCOUNT | 100 | launch | | false | |
 
 "launch" = 2026-04-20 (CSMS 68396594). The two HTS messages were introduced on 2026-06-25 (CSMS 69056483), so their base rules start then. A rule never cites a notice that took effect after the rule did. FINAL-LIQ is split so a case dated before the class order never cites it. Fill blank notice cells only where a sourced notice supports the rule.
-Deadline_Basis__c = None everywhere except PROTEST-01: Liquidation date, 180 days, 19 USC 1514(c)(3).
+Deadlines, all from Liquidation date: 180 days on PROTEST-01, FINAL-LIQ-01 and FINAL-LIQ-02 (19 USC 1514(c)(3)); 80 days on DUTY-CALC-02, PSC-PAY-02, INVALID-HTS-01 and HTS-MISMATCH-01 (CSMS 68340863). None elsewhere. A blank liquidation date means no deadline yet, not a missing fact. Day 80 is still open; day 81 is passed.
 
 Notices: about 12, each found and read at its source, including CSMS 70729566 and the Dec 18, 2026 class order. Never invent a number, date or URL. If something can't be confirmed, take only what the project owner's brief says, start Summary__c with "UNVERIFIED: " and leave Source_URL__c blank. Summaries in our own words, two or three sentences. Fewer than 12 is better than padding.
 

@@ -156,8 +156,7 @@ private class RefundRulesEngineTest {
 
     @IsTest
     static void finalLiquidationCitesClassOrderOnlyFromDec18() {
-        String classOrder = [SELECT Notice_Number__c FROM Refund_Rule__c WHERE Rule_Key__c = 'FINAL-LIQ-02'].Notice_Number__c;
-        Assert.isTrue(String.isNotBlank(classOrder), 'FINAL-LIQ-02 names the class order');
+        String classOrder = 'CIT Slip Op. 26-156';
         Id caseId = newCase(FINAL_LIQ);
 
         RefundRulesEngine.Result earlier = run(caseId, Date.newInstance(2026, 12, 17));
@@ -293,5 +292,62 @@ private class RefundRulesEngineTest {
         Id caseId = newCase(DUTY);
         Assert.areEqual('DUTY-CALC-01', run(caseId, oldRule.Effective_To__c.addDays(-1)).ruleKey, 'In force the day before Effective_To');
         Assert.areEqual('DUTY-CALC-02', run(caseId, oldRule.Effective_To__c).ruleKey, 'Not in force on Effective_To');
+    }
+
+    // ---- real deadlines from the rule records ----
+
+    // The four rules that send an entry back to CAPE: message to rule key
+    private static final Map<String, String> RESUBMIT_RULES = new Map<String, String>{
+        DUTY => 'DUTY-CALC-02', PSC => 'PSC-PAY-02', INVALID_HTS => 'INVALID-HTS-01', MISMATCH => 'HTS-MISMATCH-01'
+    };
+
+    private static Id newCaseLiquidated(String message, Date liquidated) {
+        Entry__c e = newEntry('01');
+        e.Correction_Payment_Posted__c = true;
+        e.Liquidation_Date__c = liquidated;
+        return newCase(message, e);
+    }
+
+    private static String expectedRoute(String message) {
+        return message == DUTY || message == PSC ? 'RESUBMIT' : 'CORRECT_THEN_RESUBMIT';
+    }
+
+    @IsTest
+    static void capeWindowIsStillOpenOnDay80() {
+        for (String message : RESUBMIT_RULES.keySet()) {
+            RefundRulesEngine.Result r = run(newCaseLiquidated(message, AS_OF.addDays(-80)), AS_OF);
+            assertRoute(r, expectedRoute(message), RESUBMIT_RULES.get(message), message + ' on day 80');
+            Assert.areEqual(AS_OF, r.deadline, message + ': liquidation date plus 80 days');
+            Assert.isTrue(list0(r.noticeNumbers).contains('CSMS 68340863'), message + ' cites the 80-day limit, got ' + r.noticeNumbers);
+        }
+    }
+
+    @IsTest
+    static void capeWindowIsClosedOnDay81() {
+        for (String message : RESUBMIT_RULES.keySet()) {
+            RefundRulesEngine.Result r = run(newCaseLiquidated(message, AS_OF.addDays(-81)), AS_OF);
+            Assert.areEqual('COUNSEL_REVIEW', r.route, message + ' on day 81');
+        }
+    }
+
+    @IsTest
+    static void unliquidatedEntryHasNoDeadlineAndNothingMissing() {
+        for (String message : RESUBMIT_RULES.keySet()) {
+            RefundRulesEngine.Result r = run(newCaseLiquidated(message, null), AS_OF);
+            assertRoute(r, expectedRoute(message), RESUBMIT_RULES.get(message), message + ' not liquidated');
+            Assert.areEqual(null, r.deadline, message + ': no liquidation date, no deadline yet');
+            Assert.isTrue(list0(r.missingFacts).isEmpty(), message + ': nothing is missing, got ' + r.missingFacts);
+        }
+    }
+
+    @IsTest
+    static void finalLiquidationShowsTheProtestDeadline() {
+        Id caseId = newCaseLiquidated(FINAL_LIQ, Date.newInstance(2026, 9, 1));
+        for (Date asOf : new List<Date>{ Date.newInstance(2026, 12, 17), Date.newInstance(2026, 12, 18) }) {
+            RefundRulesEngine.Result r = run(caseId, asOf);
+            Assert.areEqual('COUNSEL_REVIEW', r.route, 'Final liquidation on ' + asOf);
+            Assert.areEqual(Date.newInstance(2027, 2, 28), r.deadline, 'Liquidation date plus 180 days');
+            Assert.isTrue(list0(r.noticeNumbers).contains('19 USC 1514'), 'Cites the statute, got ' + r.noticeNumbers);
+        }
     }
 }

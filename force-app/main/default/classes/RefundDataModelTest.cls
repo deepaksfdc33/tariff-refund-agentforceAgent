@@ -130,10 +130,12 @@ private class RefundDataModelTest {
     @IsTest
     static void brokerCanApproveAnotherUsersRequest() {
         Draft_Action__c draft = newDraft();
+        Id diagnosisId = [SELECT Diagnosis__c FROM Draft_Action__c WHERE Id = :draft.Id].Diagnosis__c;
         User broker = newUser('Refund_Broker');
 
         System.runAs(broker) {
             assertAccessDenied(new Diagnosis__c(Route__c = 'RESUBMIT'), 'Broker creating a diagnosis');
+            assertAccessDenied(new Diagnosis_Citation__c(Diagnosis__c = diagnosisId, Notice_Number__c = 'X'), 'Broker creating a citation');
             // Real user-mode edit of the one field the broker may change
             update as user new Draft_Action__c(Id = draft.Id, Approval_Status__c = 'Rejected');
             update as user new Draft_Action__c(Id = draft.Id, Approval_Status__c = 'Requested');
@@ -168,6 +170,7 @@ private class RefundDataModelTest {
 
             assertAccessDenied(new Diagnosis__c(Route__c = 'RESUBMIT'), 'Analyst creating a diagnosis');
             assertAccessDenied(new Diagnosis__c(Id = diagnosisId, Route__c = 'RESUBMIT'), 'Analyst editing a diagnosis');
+            assertAccessDenied(new Diagnosis_Citation__c(Diagnosis__c = diagnosisId, Notice_Number__c = 'X'), 'Analyst creating a citation');
             Assert.isFalse(Schema.SObjectType.Draft_Action__c.isUpdateable(), 'No draft edit');
             Assert.isFalse(Schema.SObjectType.Refund_Rule__c.isUpdateable(), 'No rule edit');
             Assert.isFalse(Schema.SObjectType.Broker_Note__c.isUpdateable(), 'No note edit');
