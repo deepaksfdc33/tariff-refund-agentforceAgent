@@ -7,6 +7,14 @@
 node_modules/
 .superpowers/
 vscode-kickoff-prompt.md
+.env
+*.log
+
+# Demo recordings and working output (posted, not versioned)
+*outputs/
+*.mov
+*.mp4
+/*.png
 
 # Numbered agent versions: keep only the unnumbered agent folder
 force-app/main/default/aiAuthoringBundles/*_[0-9]*/

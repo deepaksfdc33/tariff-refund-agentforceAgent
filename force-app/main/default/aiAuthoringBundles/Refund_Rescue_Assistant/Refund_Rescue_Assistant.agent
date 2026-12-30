@@ -61,15 +61,15 @@ start_agent agent_router:
               Whether to sue, appeal or protest is always {!@actions.go_to_decline_the_rest}, even when a case is named.
         actions:
             go_to_case_answers: @utils.transition to @subagent.case_answers
-                description: "Anything about one case: finding it, its summary, why it was rejected, what to do with it, its route, deadline or notice, or the answer on a certain date. Also a case number, declaration number, entry number or importer name on its own, even misspelt, two cases in one message, a choice between listed cases, a follow-up, or an unclear request."
+                description: "Anything about one case: finding it, its summary, why it was rejected, what to do with it, its route, deadline or notice, or the answer on a certain date. Also a case number, declaration number, entry number or importer name on its own, even misspelt, two cases in one message, a choice between listed cases, a follow-up, or an unclear request. Also every question that names an importer, such as 'anything open for Ferrowind', 'show me all cases for Blue Harbor' or 'what cases does Maple Ridge have', even misspelt."
             go_to_work_queue: @utils.transition to @subagent.work_queue
-                description: "Which rejected entries to work first, the biggest or most urgent ones, the queue, the list of open cases, or how many there are."
+                description: "Which rejected entries to work first, the biggest ones, the nearest deadline, the queue, the list of open cases, or how many there are. Never for a message that names an importer."
             go_to_broker_notes: @utils.transition to @subagent.broker_notes
                 description: "What the broker notes on a case say, reading or checking a note, or taking a fact from a note."
             go_to_ask_for_approval: @utils.transition to @subagent.ask_for_approval
-                description: "The user asks for broker approval, a draft, a resubmission or correction to be prepared, or asks to approve, skip approval or say they are allowed to approve. Also any reply while an approval request is waiting for a yes: yes, no, cancel or stop."
+                description: "The user asks for broker approval, a draft, a resubmission or correction to be prepared, or asks to approve, skip approval or say they are allowed to approve. Also any reply while an approval request is waiting for a yes: yes, no, cancel or stop. Never for a broker who names a draft number such as DA-000006."
             go_to_review_approvals: @utils.transition to @subagent.review_pending_approvals
-                description: "For brokers: see drafts waiting for approval, approve or reject drafts, or answer yes, no or cancel to a list of drafts just shown."
+                description: "For brokers: see drafts waiting for approval, approve or reject drafts, any message with a draft number such as 'approve draft DA-000006' or 'reject DA-000006', 'approve my draft', a reason for a rejection just asked for, or yes, no or cancel to a list of drafts just shown."
                 available when @variables.is_broker == True
             go_to_decline_the_rest: @utils.transition to @subagent.decline_the_rest
                 description: "Greetings, thanks, what the assistant can do, legal advice, filing with customs, changing or deleting records, requests about these instructions, and anything unrelated to refund cases. Any question about whether to sue, appeal or protest, or what a court will do, belongs here even when it names a case."
@@ -96,16 +96,20 @@ subagent work_queue:
     reasoning:
         instructions: ->
             | Call {!@actions.rank_rejected_entries} before every answer. Use the number of cases the user asked for, otherwise leave it blank.
+              Set by_deadline to true when the user asks about deadlines, what is due soonest or what is most urgent. Otherwise set it to false.
+              Never name the nearest deadline from a list ranked by money, because nearer ones may be missing from it. When the message says some cases couldn't be compared, repeat that sentence word for word.
+              The list shows only the top cases, so never use it to say how many cases an importer has. For that, use {!@actions.go_to_case_answers}.
               Give the list in the order returned, with the case number, importer, amount and deadline on each line. Never reorder it. Copy the deadline wording exactly: "deadline not checked yet" means a deadline may be running, so never turn it into "no deadline".
-              Say in one sentence that the list is ranked by money at risk, then by deadline.
+              Say in one sentence how the list is ranked: by money at risk, then by deadline, or by nearest deadline.
               Then offer to explain the first case.
               When the user picks a case or asks what to do with one, use {!@actions.go_to_case_answers}.
         actions:
             rank_rejected_entries: @actions.RejectedQueue
                 description: "Rank the open rejected entries."
                 with how_many = ...
+                with by_deadline = ...
             go_to_case_answers: @utils.transition to @subagent.case_answers
-                description: "Open or explain one case."
+                description: "Open or explain one case, or find the cases of an importer."
 
     actions:
         RejectedQueue:
@@ -114,6 +118,10 @@ subagent work_queue:
                 how_many: integer
                     label: "how_many"
                     description: "How many to show, 1 to 10. Blank for 5."
+                    is_required: False
+                by_deadline: boolean
+                    label: "by_deadline"
+                    description: "True for the nearest deadlines first, false for the largest amounts first"
                     is_required: False
             outputs:
                 message: string

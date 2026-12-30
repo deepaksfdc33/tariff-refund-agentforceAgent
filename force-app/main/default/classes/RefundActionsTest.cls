@@ -160,6 +160,35 @@ private class RefundActionsTest {
         assertContains(results[3].message, 'this shows up to 10.');
     }
 
+    @IsTest
+    static void queueByDeadlinePutsNearestFirstAndNamesTheGap() {
+        Case big = newCase('Big Co', UNDER_REVIEW, newEntry('01'), 90000);
+        Case later = newCase('Later Co', UNDER_REVIEW, newEntry('01'), 5000);
+        Case soon = newCase('Soon Co', UNDER_REVIEW, newEntry('01'), 10);
+        Case late = newCase('Late Co', UNDER_REVIEW, newEntry('01'), 700);
+        RefundQueueFinder.Request r = new RefundQueueFinder.Request();
+        r.by_deadline = true;
+        List<RefundQueueFinder.Request> requests = new List<RefundQueueFinder.Request>{ r };
+        assertContains(RefundQueueFinder.rank(requests)[0].message, 'No checked case has a deadline still ahead.');
+
+        update new List<Case>{
+            new Case(Id = later.Id, Action_Deadline__c = Date.today().addDays(48)),
+            new Case(Id = soon.Id, Action_Deadline__c = Date.today()),
+            new Case(Id = late.Id, Action_Deadline__c = Date.today().addDays(-1))
+        };
+        String message = RefundQueueFinder.rank(requests)[0].message;
+        List<String> lines = message.split('\n');
+
+        // A deadline that is today still counts, and the largest amount has no say
+        assertContains(lines[0], soon.CaseNumber);
+        assertContains(lines[0], '0 days to deadline');
+        assertContains(lines[1], later.CaseNumber);
+        Assert.isFalse(message.contains(big.CaseNumber), message);
+        Assert.isFalse(message.contains(late.CaseNumber), message);
+        assertContains(message, 'Deadline already passed: 1.');
+        assertContains(message, 'I couldn\'t compare 4 open case(s)');
+    }
+
     // ---- find ----
 
     @IsTest

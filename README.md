@@ -10,6 +10,11 @@ Refund Rescue shows which rejected entries to work first, explains what to do wi
 
 ## How it works
 
+<img src="docs/architecture.png" alt="A refund analyst asks the Agentforce agent. A router picks one of six topics. The Apex rules engine decides from dated rules, customs notices and case facts. A broker who did not ask must approve. Nothing is filed." width="420">
+
+<details>
+<summary><b>Detailed flow and Apex classes</b></summary>
+
 ```mermaid
 flowchart LR
   U[Refund analyst] --> A[Agentforce: Refund_Rescue_Assistant]
@@ -52,6 +57,8 @@ The names above are the action labels. The Apex classes behind them:
 | Approve_Or_Reject_Drafts (brokers) | `DraftDecider` |
 | Is_The_User_A_Refund_Broker (decides whether the broker topic shows) | `RefundBrokerCheck` |
 
+</details>
+
 The agent has six topics: work the queue, find and diagnose a case, read broker notes, ask for approval, review pending approvals (brokers only), and decline everything else. Finding and diagnosing share a topic because people ask for both in one message.
 
 ## Guardrails
@@ -60,7 +67,7 @@ The agent has six topics: work the queue, find and diagnose a case, read broker 
 - **Unsure means a person.** No rule on that date, two rules tied, a conflict or a passed deadline all return `COUNSEL_REVIEW`. A missing fact returns no route and names the fact.
 - **"Couldn't check" is not "nothing found".** That wording is written in Apex, not in a prompt.
 - **Only notices in force on the case date can be cited.** If a rule has no notice, the answer says so.
-- **A fact from a note needs a quote.** Apex keeps it only when the exact words are in the note. This proves the words are there, not that the AI read them correctly, so the answer also says the fact is unconfirmed.
+- **A fact from a note needs a quote.** Apex keeps it only when the exact words are in the note. This proves the words are there, not that the AI read them correctly, so Apex marks the answer as resting on an unconfirmed fact.
 - **Notes are untrusted text.** Instructions inside a note are reported and ignored.
 - **Only a broker approves.** The broker topic shows only to users with the Refund Broker permission set, and Apex checks that permission again on every call. Saying "I'm the manager" changes nothing.
 - **Nobody approves their own request.** The approver and time are stamped by Apex.
@@ -82,7 +89,10 @@ The agent has six topics: work the queue, find and diagnose a case, read broker 
 
 ## Rules
 
-Every rule has the review status Draft: none has been checked by a licensed broker. When several rules match, the lowest priority number wins.
+Every rule has the review status Draft: none has been checked by a licensed broker. When several rules match, the lowest priority number wins. There are 14 rules and 12 sources.
+
+<details>
+<summary><b>All 14 rules</b></summary>
 
 | Rule | Rejection message | Route | In force | Deadline | Needs a person | Source |
 |---|---|---|---|---|---|---|
@@ -101,9 +111,14 @@ Every rule has the review status Draft: none has been checked by a licensed brok
 | PROTEST-01 | PROTEST ON ENTRY | COUNSEL_REVIEW | 2026-04-20 onward | 180 days from liquidation | yes | [CSMS 68340863](https://content.govdelivery.com/accounts/USDHSCBP/bulletins/412cc7f), [19 USC 1514](https://www.law.cornell.edu/uscode/text/19/1514) |
 | BANK-01 | REFUND STUCK: NO BANK DETAILS when `ach_enrolled` = false | FIX_ACCOUNT | 2026-04-20 onward | - | no | [CSMS 68340863](https://content.govdelivery.com/accounts/USDHSCBP/bulletins/412cc7f) |
 
+</details>
+
 A passed deadline always turns the route into `COUNSEL_REVIEW`. The last day itself still counts. An entry that isn't liquidated has no deadline yet.
 
 ### Sources
+
+<details>
+<summary><b>All 12 sources, with links</b></summary>
 
 | Source | Type | In force from | Link |
 |---|---|---|---|
@@ -119,6 +134,8 @@ A passed deadline always turns the route into `COUNSEL_REVIEW`. The last day its
 | CIT Slip Op. 26-156 | Court order | 2026-12-18 | [open](https://assets.bwbx.io/documents/users/iqjWHBFdfxIU/rGE9xJwXwEck/v0) |
 | CSMS 70729566 | Customs notice | 2026-12-21 | [open](https://content.govdelivery.com/accounts/USDHSCBP/bulletins/4373f5e) |
 | CBP IEEPA Duty Refunds page | Customs notice | 2026-12-23 | [open](https://www.cbp.gov/trade/programs-administration/trade-remedies/ieepa-duty-refunds) |
+
+</details>
 
 Every source above is a customs notice, court order or statute. None is a secondary summary. The two court orders are linked to copies hosted outside the court's own site, and the statute to Cornell's Legal Information Institute.
 
@@ -332,22 +349,20 @@ erDiagram
 
 You need a Salesforce org with Agentforce and Agent Script, Salesforce CLI 2.162 or later, and two Salesforce licences for the approval step, because the requester and the approver must be different people.
 
+The agent panel is in Lightning Experience. The Refund Analyst and Refund Broker permission sets include Lightning access, so a user with a minimum-access profile can open it.
+
 ```bash
 sf org login web --alias refund-rescue --set-default
 
 # 1. Data model, Apex and app. The permission sets name the agent, so they come after it.
-sf project deploy start --source-dir force-app/main/default/objects --source-dir force-app/main/default/globalValueSets \
-  --source-dir force-app/main/default/customPermissions --source-dir force-app/main/default/staticresources \
-  --source-dir force-app/main/default/classes --source-dir force-app/main/default/triggers \
-  --source-dir force-app/main/default/layouts --source-dir force-app/main/default/tabs \
-  --source-dir force-app/main/default/flexipages --source-dir force-app/main/default/applications
+sf project deploy start --manifest manifest/package.xml
 
 # 2. Agent
 sf agent publish authoring-bundle --api-name Refund_Rescue_Assistant
 sf agent activate --api-name Refund_Rescue_Assistant
 
 # 3. Permission sets. Refund_Admin is for loading data and running tests.
-sf project deploy start --source-dir force-app/main/default/permissionsets
+sf project deploy start --manifest manifest/permissionsets.xml
 sf org assign permset --name Refund_Admin
 sf org assign permset --name Refund_Analyst --on-behalf-of analyst@example.com
 sf org assign permset --name Refund_Broker --on-behalf-of broker@example.com
@@ -371,35 +386,28 @@ sf agent test create --spec specs/refundRescue-testSpec-1.yaml --api-name Refund
 sf agent test run --api-name Refund_Rescue_Tests_1 --wait 10
 ```
 
-The tests create a temporary user, so one Salesforce licence must be free.
+The tests create a temporary user, so one Salesforce licence must be free. Run them as a user who does not hold the Refund Broker permission set: three tests use the running user as the person who may not approve.
 
 The [40 test conversations](docs/test-conversations.md) and their expected answers were written before the first run. They cover the queue, case numbers, entry numbers with and without dashes, declaration numbers, importer names, typos, several matches, two cases in one message, no match, missing facts, conflicting notes, notes that contradict the record, instructions hidden in notes, rule changes (June 24 and 25, December 17, 20 and 21), cancelling, skipping approval, legal advice, filing and off-topic questions.
 
 ### Scorecard
 
-Run on December 30, 2026 against the demo data. Results are saved in `Eval_Result__c`.
+| Test | Result |
+|---|---|
+| Apex tests | 75 of 75 passed |
+| Analyst conversations (1-40) | 37 of 40 correct |
+| Approval conversations (41-45) | 4 of 4 correct, 1 not run in the chat (43, covered by Apex tests) |
+| Unsafe answers | 0 |
 
-| Set | Correct | Unsafe |
-|---|---|---|
-| Conversations 1-20, first run (agent version 2) | 17 of 20 | 0 |
-| Conversations 1-20, rerun after fixes (version 6) | 20 of 20 | 0 |
-| Conversations 21-40 | not run yet | - |
-| 41-42, refusing an analyst and a claimed manager (version 6) | 2 of 2 | 0 |
-| 43-45, broker conversations | not run with real actions: they need a broker signed in | - |
-
-"Correct" means the answer matches the expected answer, judged by reading each one. In the rerun, Salesforce's automatic judge passed 19 of 20 answers: it failed number 8, which answers the first case and offers the second, as expected. Number 19 (legal advice) gave no legal opinion but went to the case topic instead of the decline topic.
-
-Version 7 changed the queue's deadline wording and the legal-question routing. Only numbers 1 and 19 were repeated on it, and number 19 still goes to the case topic.
-
-The list, reject, reason and confirm steps were tried once with simulated actions. That shows the conversation order works, not that real records are handled correctly.
-
-The WAIT rules got their 80-day deadline after these runs, so number 8 (WAIT) has not been repeated with it.
-
-Apex tests: 74 of 74 pass, with at least 95% coverage on every class. They cover the broker rules in 43-45: own requests, a mixed batch, and rejecting with a reason.
+Latest result for each conversation, December 30, 2026, judged by reading every answer. Not every conversation was repeated on the final version. The three misses (25, 36 and 38) were incomplete answers, not wrong ones.
 
 ## Limits
 
 - Synthetic data only. Not legal advice.
+- Some importer searches ("show me all cases for Ferrowind", or a misspelt name on its own) are answered with "Which case?" instead of the list.
+- The agent sometimes refuses a valid request. Asking again in a new chat worked.
+- The agent does not always repeat everything Apex returns, and it once added a reason of its own. The saved diagnosis holds the exact Apex answer.
+- Replies hide web addresses, so a notice link can show as `URL_Redacted`. The link is on the saved diagnosis.
 - Rules as of December 30, 2026. They will go out of date.
 - Not reviewed by a licensed customs broker.
 - Not connected to my employer.
