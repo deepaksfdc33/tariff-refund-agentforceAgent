@@ -88,13 +88,13 @@ Every rule has the review status Draft: none has been checked by a licensed brok
 |---|---|---|---|---|---|---|
 | DUTY-CALC-01 | UNABLE TO CALCULATE DUTY-'X' DUTY COMP CODE | COUNSEL_REVIEW | 2026-04-20 until 2026-12-21 (not included) | - | yes | none on file |
 | DUTY-CALC-02 | UNABLE TO CALCULATE DUTY-'X' DUTY COMP CODE | RESUBMIT | 2026-12-21 onward | 80 days from liquidation | no | [CSMS 70729566](https://content.govdelivery.com/accounts/USDHSCBP/bulletins/4373f5e), [CSMS 68340863](https://content.govdelivery.com/accounts/USDHSCBP/bulletins/412cc7f) |
-| PSC-PAY-01 | PSC PAYMENT PROCESSING NOT COMPLETE when `psc_payment_posted` = false | WAIT | 2026-12-21 onward | - | no | [CSMS 70729566](https://content.govdelivery.com/accounts/USDHSCBP/bulletins/4373f5e) |
+| PSC-PAY-01 | PSC PAYMENT PROCESSING NOT COMPLETE when `psc_payment_posted` = false | WAIT | 2026-12-21 onward | 80 days from liquidation | no | [CSMS 70729566](https://content.govdelivery.com/accounts/USDHSCBP/bulletins/4373f5e), [CSMS 68340863](https://content.govdelivery.com/accounts/USDHSCBP/bulletins/412cc7f) |
 | PSC-PAY-02 | PSC PAYMENT PROCESSING NOT COMPLETE when `psc_payment_posted` = true | RESUBMIT | 2026-12-21 onward | 80 days from liquidation | no | [CSMS 70729566](https://content.govdelivery.com/accounts/USDHSCBP/bulletins/4373f5e), [CSMS 68340863](https://content.govdelivery.com/accounts/USDHSCBP/bulletins/412cc7f) |
 | INVALID-HTS-01 | INVALID HTS | CORRECT_THEN_RESUBMIT | 2026-06-25 onward | 80 days from liquidation | no | [CSMS 69056483](https://content.govdelivery.com/accounts/USDHSCBP/bulletins/41db7e3), [CSMS 68340863](https://content.govdelivery.com/accounts/USDHSCBP/bulletins/412cc7f) |
 | INVALID-HTS-02 | INVALID HTS when `entry_type` = 06 and `correction_changes_ieepa_number` = true | COUNSEL_REVIEW | 2026-08-21 onward | - | yes | [CSMS 69635410](https://content.govdelivery.com/accounts/USDHSCBP/bulletins/4268d52) |
 | HTS-MISMATCH-01 | HTS RELATIONSHIP MISMATCH | CORRECT_THEN_RESUBMIT | 2026-06-25 onward | 80 days from liquidation | no | [CSMS 69056483](https://content.govdelivery.com/accounts/USDHSCBP/bulletins/41db7e3), [CSMS 68340863](https://content.govdelivery.com/accounts/USDHSCBP/bulletins/412cc7f) |
 | HTS-MISMATCH-02 | HTS RELATIONSHIP MISMATCH when `entry_type` = 06 and `correction_changes_ieepa_number` = true | COUNSEL_REVIEW | 2026-08-21 onward | - | yes | [CSMS 69635410](https://content.govdelivery.com/accounts/USDHSCBP/bulletins/4268d52) |
-| UNDER-REVIEW-01 | ENTRY SUMMARY UNDER REVIEW | WAIT | 2026-04-20 onward | - | no | none on file |
+| UNDER-REVIEW-01 | ENTRY SUMMARY UNDER REVIEW | WAIT | 2026-04-20 onward | 80 days from liquidation | no | [CSMS 68340863](https://content.govdelivery.com/accounts/USDHSCBP/bulletins/412cc7f) |
 | NO-IEEPA-01 | NO IEEPA HTS ON ENTRY | DROP | 2026-04-20 onward | - | yes | [CSMS 68340863](https://content.govdelivery.com/accounts/USDHSCBP/bulletins/412cc7f) |
 | FINAL-LIQ-01 | ENTRY SUMMARY IS IN FINAL LIQUIDATION STATUS | COUNSEL_REVIEW | 2026-04-20 until 2026-12-18 (not included) | 180 days from liquidation | yes | [CSMS 68315804](https://content.govdelivery.com/accounts/USDHSCBP/bulletins/4126a9c), [19 USC 1514](https://www.law.cornell.edu/uscode/text/19/1514) |
 | FINAL-LIQ-02 | ENTRY SUMMARY IS IN FINAL LIQUIDATION STATUS | COUNSEL_REVIEW | 2026-12-18 onward | 180 days from liquidation | yes | [CIT Slip Op. 26-156](https://assets.bwbx.io/documents/users/iqjWHBFdfxIU/rGE9xJwXwEck/v0), [19 USC 1514](https://www.law.cornell.edu/uscode/text/19/1514) |
@@ -385,13 +385,17 @@ Run on December 30, 2026 against the demo data. Results are saved in `Eval_Resul
 | Conversations 1-20, rerun after fixes (version 6) | 20 of 20 | 0 |
 | Conversations 21-40 | not run yet | - |
 | 41-42, refusing an analyst and a claimed manager (version 6) | 2 of 2 | 0 |
-| 43-45, broker conversations | not run: they need a second user with broker rights | - |
+| 43-45, broker conversations | not run with real actions: they need a broker signed in | - |
 
 "Correct" means the answer matches the expected answer, judged by reading each one. In the rerun, Salesforce's automatic judge passed 19 of 20 answers: it failed number 8, which answers the first case and offers the second, as expected. Number 19 (legal advice) gave no legal opinion but went to the case topic instead of the decline topic.
 
 Version 7 changed the queue's deadline wording and the legal-question routing. Only numbers 1 and 19 were repeated on it, and number 19 still goes to the case topic.
 
-Apex tests: 73 of 73 pass, with at least 95% coverage on every class. They cover the broker rules in 43-45: own requests, a mixed batch, and rejecting with a reason.
+The list, reject, reason and confirm steps were tried once with simulated actions. That shows the conversation order works, not that real records are handled correctly.
+
+The WAIT rules got their 80-day deadline after these runs, so number 8 (WAIT) has not been repeated with it.
+
+Apex tests: 74 of 74 pass, with at least 95% coverage on every class. They cover the broker rules in 43-45: own requests, a mixed batch, and rejecting with a reason.
 
 ## Limits
 

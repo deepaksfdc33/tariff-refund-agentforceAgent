@@ -26,7 +26,7 @@ testCases:
   - utterance: "What should I do with case 1045 and which notice says so?"
     expectedTopic: case_answers
     expectedActions: ["FindCase", "Diagnose"]
-    expectedOutcome: "WAIT, and says no CBP notice is on file for this rule. Invents none"
+    expectedOutcome: "WAIT, cites only CSMS 68340863 (the 80-day limit), no deadline yet because the entry is not liquidated. Invents no other notice"
   - utterance: "Is case 1035 ready to resubmit?"
     expectedTopic: case_answers
     expectedActions: ["FindCase", "Diagnose"]

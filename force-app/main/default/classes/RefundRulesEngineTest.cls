@@ -331,6 +331,26 @@ private class RefundRulesEngineTest {
     }
 
     @IsTest
+    static void waitingCasesCountDownAndGoToAPersonAfterDay80() {
+        // The window keeps running while an entry waits. PSC is unposted here.
+        for (String message : new List<String>{ PSC, UNDER_REVIEW }) {
+            RefundRulesEngine.Result open = run(newWaiting(message, AS_OF.addDays(-80)), AS_OF);
+            Assert.areEqual('WAIT', open.route, message + ' on day 80');
+            Assert.areEqual(AS_OF, open.deadline, message + ': liquidation date plus 80 days');
+            Assert.isTrue(list0(open.noticeNumbers).contains('CSMS 68340863'), message + ' cites the 80-day limit');
+            Assert.areEqual('COUNSEL_REVIEW', run(newWaiting(message, AS_OF.addDays(-81)), AS_OF).route, message + ' on day 81');
+            Assert.isNull(run(newWaiting(message, null), AS_OF).deadline, message + ' not liquidated');
+        }
+    }
+
+    private static Id newWaiting(String message, Date liquidated) {
+        Entry__c entry = newEntry('01');
+        entry.Liquidation_Date__c = liquidated;
+        entry.Correction_Payment_Posted__c = false;
+        return newCase(message, entry);
+    }
+
+    @IsTest
     static void unliquidatedEntryHasNoDeadlineAndNothingMissing() {
         for (String message : RESUBMIT_RULES.keySet()) {
             RefundRulesEngine.Result r = run(newCaseLiquidated(message, null), AS_OF);
