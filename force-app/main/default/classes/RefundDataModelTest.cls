@@ -68,7 +68,11 @@ private class RefundDataModelTest {
     // Object or field access denial from user-mode DML, as opposed to a validation rule or bad data
     private static void assertAccessDenied(SObject record, String why) {
         try {
-            update as user record;
+            if (record.Id == null) {
+                insert as user record;
+            } else {
+                update as user record;
+            }
             Assert.fail(why + ': expected an access error');
         } catch (Exception e) {
             Assert.isTrue(e.getMessage().containsIgnoreCase('access') || e.getMessage().contains('not allowed'), why + ': ' + e.getTypeName() + ' ' + e.getMessage());
@@ -129,6 +133,7 @@ private class RefundDataModelTest {
         User broker = newUser('Refund_Broker');
 
         System.runAs(broker) {
+            assertAccessDenied(new Diagnosis__c(Route__c = 'RESUBMIT'), 'Broker creating a diagnosis');
             // Real user-mode edit of the one field the broker may change
             update as user new Draft_Action__c(Id = draft.Id, Approval_Status__c = 'Rejected');
             update as user new Draft_Action__c(Id = draft.Id, Approval_Status__c = 'Requested');
@@ -154,12 +159,15 @@ private class RefundDataModelTest {
         insert rule;
         Broker_Note__c note = new Broker_Note__c(Raw_Text__c = 'Original text');
         insert note;
+        Id diagnosisId = [SELECT Diagnosis__c FROM Draft_Action__c WHERE Id = :draft.Id].Diagnosis__c;
         User analyst = newUser('Refund_Analyst');
 
         System.runAs(analyst) {
             // Positive control: the user and permission set work
             insert as user new Broker_Note__c(Raw_Text__c = 'Analyst note');
 
+            assertAccessDenied(new Diagnosis__c(Route__c = 'RESUBMIT'), 'Analyst creating a diagnosis');
+            assertAccessDenied(new Diagnosis__c(Id = diagnosisId, Route__c = 'RESUBMIT'), 'Analyst editing a diagnosis');
             Assert.isFalse(Schema.SObjectType.Draft_Action__c.isUpdateable(), 'No draft edit');
             Assert.isFalse(Schema.SObjectType.Refund_Rule__c.isUpdateable(), 'No rule edit');
             Assert.isFalse(Schema.SObjectType.Broker_Note__c.isUpdateable(), 'No note edit');
@@ -214,12 +222,22 @@ private class RefundDataModelTest {
         for (Refund_Rule__c rule : [
             SELECT Rule_Key__c, Notice_Number__c, Effective_From__c, Error_Message__c FROM Refund_Rule__c WHERE Notice_Number__c != null
         ]) {
-            Guidance_Notice__c notice = notices.get(rule.Notice_Number__c);
-            Assert.isNotNull(notice, rule.Rule_Key__c + ' cites an unknown notice');
-            Assert.isTrue(notice.Effective_From__c <= rule.Effective_From__c, rule.Rule_Key__c + ' cites a later notice');
+            for (String noticeNumber : rule.Notice_Number__c.split(';')) {
+                Guidance_Notice__c notice = notices.get(noticeNumber);
+                Assert.isNotNull(notice, rule.Rule_Key__c + ' cites an unknown notice');
+                Assert.isTrue(notice.Effective_From__c <= rule.Effective_From__c, rule.Rule_Key__c + ' cites a later notice');
+                Assert.isTrue(
+                    notice.Applies_To_Message__c?.split(';').contains(rule.Error_Message__c) == true,
+                    rule.Rule_Key__c + ' cites a notice for another message'
+                );
+            }
+        }
+        for (Refund_Rule__c rule : [
+            SELECT Rule_Key__c, Notice_Number__c, Source_Quote__c FROM Refund_Rule__c WHERE Deadline_Basis__c != 'None'
+        ]) {
             Assert.isTrue(
-                notice.Applies_To_Message__c?.split(';').contains(rule.Error_Message__c) == true,
-                rule.Rule_Key__c + ' cites a notice for another message'
+                String.isNotBlank(rule.Notice_Number__c) && String.isNotBlank(rule.Source_Quote__c),
+                rule.Rule_Key__c + ' has a deadline without a quoted source'
             );
         }
     }

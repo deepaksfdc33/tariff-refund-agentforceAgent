@@ -19,6 +19,11 @@
                 <label>Court order</label>
             </value>
             <value>
+                <fullName>Statute</fullName>
+                <default>false</default>
+                <label>Statute</label>
+            </value>
+            <value>
                 <fullName>Secondary summary</fullName>
                 <default>false</default>
                 <label>Secondary summary</label>

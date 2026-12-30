@@ -11,7 +11,7 @@ private class RefundRulesEngineTest {
     private static final String NO_BANK = 'REFUND STUCK: NO BANK DETAILS';
     // No CSV rule covers this message, so ad-hoc tie and deadline rules use it
     private static final String UNKNOWN = 'Unknown';
-    private static final String TOUCHES = 'correction_touches_tariff_line';
+    private static final String CHANGES_IEEPA = 'correction_changes_ieepa_number';
     private static final String NO_RULE = 'I couldn\'t check this case: no rule covers this rejection on that date.';
     private static final Date AS_OF = Date.newInstance(2026, 12, 29);
 
@@ -102,43 +102,43 @@ private class RefundRulesEngineTest {
     }
 
     @IsTest
-    static void invalidHtsType06TouchingTariffLineNeedsCounsel() {
+    static void invalidHtsType06ChangingIeepaNumberNeedsCounsel() {
         assertHtsSplit(INVALID_HTS, 'INVALID-HTS');
     }
 
     @IsTest
-    static void htsMismatchType06TouchingTariffLineNeedsCounsel() {
+    static void htsMismatchType06ChangingIeepaNumberNeedsCounsel() {
         assertHtsSplit(MISMATCH, 'HTS-MISMATCH');
     }
 
     private static void assertHtsSplit(String message, String prefix) {
-        Id touching = newCase(message, newEntry('06'));
-        addFact(touching, TOUCHES, 'true');
-        Id notTouching = newCase(message, newEntry('06'));
-        addFact(notTouching, TOUCHES, 'false');
+        Id changing = newCase(message, newEntry('06'));
+        addFact(changing, CHANGES_IEEPA, 'true');
+        Id notChanging = newCase(message, newEntry('06'));
+        addFact(notChanging, CHANGES_IEEPA, 'false');
         Id type01 = newCase(message, newEntry('01'));
-        addFact(type01, TOUCHES, 'true');
+        addFact(type01, CHANGES_IEEPA, 'true');
         Date start = Date.newInstance(2026, 8, 21);
 
-        assertRoute(run(touching, start.addDays(-1)), 'CORRECT_THEN_RESUBMIT', prefix + '-01', 'Type 06 touching, 2026-08-20');
-        RefundRulesEngine.Result later = run(touching, start);
-        assertRoute(later, 'COUNSEL_REVIEW', prefix + '-02', 'Type 06 touching, 2026-08-21');
-        Assert.areEqual(true, later.needsHuman, 'Type 06 touching needs a human');
+        assertRoute(run(changing, start.addDays(-1)), 'CORRECT_THEN_RESUBMIT', prefix + '-01', 'Type 06 changing, 2026-08-20');
+        RefundRulesEngine.Result later = run(changing, start);
+        assertRoute(later, 'COUNSEL_REVIEW', prefix + '-02', 'Type 06 changing, 2026-08-21');
+        Assert.areEqual(true, later.needsHuman, 'Type 06 changing the IEEPA number needs a human');
         assertRoute(run(type01, start), 'CORRECT_THEN_RESUBMIT', prefix + '-01', 'Type 01');
-        assertRoute(run(notTouching, start), 'CORRECT_THEN_RESUBMIT', prefix + '-01', 'Type 06 not touching');
+        assertRoute(run(notChanging, start), 'CORRECT_THEN_RESUBMIT', prefix + '-01', 'Type 06 not changing it');
     }
 
     @IsTest
-    static void missingTouchesFactIsReportedForType06() {
+    static void missingIeepaChangeFactIsReportedForType06() {
         RefundRulesEngine.Result r = run(newCase(INVALID_HTS, newEntry('06')), AS_OF);
-        Assert.isTrue(list0(r.missingFacts).contains(TOUCHES), 'Lists the missing fact, got ' + r.missingFacts);
+        Assert.isTrue(list0(r.missingFacts).contains(CHANGES_IEEPA), 'Lists the missing fact, got ' + r.missingFacts);
         Assert.areEqual(null, r.route, 'No route while the fact is missing');
     }
 
     @IsTest
-    static void absentTouchesFactIsNotMissingForType01() {
+    static void absentIeepaChangeFactIsNotMissingForType01() {
         RefundRulesEngine.Result r = run(newCase(INVALID_HTS, newEntry('01')), AS_OF);
-        Assert.isFalse(list0(r.missingFacts).contains(TOUCHES), 'Type 01 does not need the fact');
+        Assert.isFalse(list0(r.missingFacts).contains(CHANGES_IEEPA), 'Type 01 does not need the fact');
         assertRoute(r, 'CORRECT_THEN_RESUBMIT', 'INVALID-HTS-01', 'Type 01 without the fact');
     }
 
@@ -171,6 +171,18 @@ private class RefundRulesEngineTest {
     @IsTest
     static void protestNeedsCounsel() {
         assertRoute(run(newCase(PROTEST), AS_OF), 'COUNSEL_REVIEW', 'PROTEST-01', 'Protest');
+    }
+
+    @IsTest
+    static void protestDeadlineIs180DaysFromLiquidationAndCitesTheStatute() {
+        Entry__c e = newEntry('01');
+        e.Liquidation_Date__c = Date.newInstance(2026, 12, 1);
+        RefundRulesEngine.Result r = run(newCase(PROTEST, e), AS_OF);
+        assertRoute(r, 'COUNSEL_REVIEW', 'PROTEST-01', 'Protest with a liquidation date');
+        Assert.areEqual(Date.newInstance(2027, 5, 30), r.deadline, 'Liquidation date plus 180 days');
+        Assert.areEqual(
+            new Set<String>{ 'CSMS 68340863', '19 USC 1514' }, new Set<String>(list0(r.noticeNumbers)), 'Each cited source is its own list item'
+        );
     }
 
     @IsTest
@@ -214,14 +226,14 @@ private class RefundRulesEngineTest {
     static void conflictingFactNamesBothSources() {
         Id caseId = newCase(INVALID_HTS, newEntry('06'));
         List<Broker_Note__c> notes = new List<Broker_Note__c>{
-            new Broker_Note__c(Case__c = caseId, Raw_Text__c = 'The correction changes the tariff line.'),
-            new Broker_Note__c(Case__c = caseId, Raw_Text__c = 'The correction leaves the tariff line alone.')
+            new Broker_Note__c(Case__c = caseId, Raw_Text__c = 'The correction changes the IEEPA number.'),
+            new Broker_Note__c(Case__c = caseId, Raw_Text__c = 'The correction leaves the IEEPA number alone.')
         };
         insert notes;
         List<Case_Fact__c> facts = new List<Case_Fact__c>();
         for (Integer i = 0; i < 2; i++) {
             facts.add(new Case_Fact__c(
-                Case__c = caseId, Fact_Key__c = TOUCHES, Fact_Value__c = i == 0 ? 'true' : 'false', State__c = 'Conflict',
+                Case__c = caseId, Fact_Key__c = CHANGES_IEEPA, Fact_Value__c = i == 0 ? 'true' : 'false', State__c = 'Conflict',
                 Source_Note__c = notes[i].Id, Source_Quote__c = notes[i].Raw_Text__c
             ));
         }

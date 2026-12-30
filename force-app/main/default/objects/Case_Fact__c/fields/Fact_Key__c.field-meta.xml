@@ -9,9 +9,9 @@
         <valueSetDefinition>
             <sorted>false</sorted>
             <value>
-                <fullName>correction_touches_tariff_line</fullName>
+                <fullName>correction_changes_ieepa_number</fullName>
                 <default>false</default>
-                <label>correction_touches_tariff_line</label>
+                <label>correction_changes_ieepa_number</label>
             </value>
             <value>
                 <fullName>psc_payment_posted</fullName>

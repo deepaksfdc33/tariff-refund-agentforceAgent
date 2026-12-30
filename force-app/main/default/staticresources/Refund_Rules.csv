@@ -1,15 +1,15 @@
-Name,Rule_Key__c,Error_Message__c,Conditions__c,Required_Facts__c,Route__c,Priority__c,Effective_From__c,Effective_To__c,Deadline_Basis__c,Deadline_Days__c,Needs_Human__c,Notice_Number__c,Review_Status__c
-DUTY-CALC-01,DUTY-CALC-01,UNABLE TO CALCULATE DUTY-'X' DUTY COMP CODE,[],,COUNSEL_REVIEW,100,2026-04-20,2026-12-21,None,,true,,Draft
-DUTY-CALC-02,DUTY-CALC-02,UNABLE TO CALCULATE DUTY-'X' DUTY COMP CODE,[],,RESUBMIT,100,2026-12-21,,None,,false,CSMS 70729566,Draft
-PSC-PAY-01,PSC-PAY-01,PSC PAYMENT PROCESSING NOT COMPLETE,"[{""field"":""psc_payment_posted"",""operator"":""equals"",""value"":""false""}]",psc_payment_posted,WAIT,100,2026-12-21,,None,,false,CSMS 70729566,Draft
-PSC-PAY-02,PSC-PAY-02,PSC PAYMENT PROCESSING NOT COMPLETE,"[{""field"":""psc_payment_posted"",""operator"":""equals"",""value"":""true""}]",psc_payment_posted,RESUBMIT,100,2026-12-21,,None,,false,CSMS 70729566,Draft
-INVALID-HTS-01,INVALID-HTS-01,INVALID HTS,[],,CORRECT_THEN_RESUBMIT,100,2026-06-25,,None,,false,CSMS 69056483,Draft
-INVALID-HTS-02,INVALID-HTS-02,INVALID HTS,"[{""field"":""entry_type"",""operator"":""equals"",""value"":""06""},{""field"":""correction_touches_tariff_line"",""operator"":""equals"",""value"":""true""}]",entry_type;correction_touches_tariff_line,COUNSEL_REVIEW,10,2026-08-21,,None,,true,CSMS 69635410,Draft
-HTS-MISMATCH-01,HTS-MISMATCH-01,HTS RELATIONSHIP MISMATCH,[],,CORRECT_THEN_RESUBMIT,100,2026-06-25,,None,,false,CSMS 69056483,Draft
-HTS-MISMATCH-02,HTS-MISMATCH-02,HTS RELATIONSHIP MISMATCH,"[{""field"":""entry_type"",""operator"":""equals"",""value"":""06""},{""field"":""correction_touches_tariff_line"",""operator"":""equals"",""value"":""true""}]",entry_type;correction_touches_tariff_line,COUNSEL_REVIEW,10,2026-08-21,,None,,true,CSMS 69635410,Draft
-UNDER-REVIEW-01,UNDER-REVIEW-01,ENTRY SUMMARY UNDER REVIEW,[],,WAIT,100,2026-04-20,,None,,false,,Draft
-NO-IEEPA-01,NO-IEEPA-01,NO IEEPA HTS ON ENTRY,[],,DROP,100,2026-04-20,,None,,true,CSMS 68340863,Draft
-FINAL-LIQ-01,FINAL-LIQ-01,ENTRY SUMMARY IS IN FINAL LIQUIDATION STATUS,[],,COUNSEL_REVIEW,100,2026-04-20,2026-12-18,None,,true,CSMS 68315804,Draft
-FINAL-LIQ-02,FINAL-LIQ-02,ENTRY SUMMARY IS IN FINAL LIQUIDATION STATUS,[],,COUNSEL_REVIEW,100,2026-12-18,,None,,true,CIT Slip Op. 26-156,Draft
-PROTEST-01,PROTEST-01,PROTEST ON ENTRY,[],,COUNSEL_REVIEW,100,2026-04-20,,None,,true,CSMS 68340863,Draft
-BANK-01,BANK-01,REFUND STUCK: NO BANK DETAILS,"[{""field"":""ach_enrolled"",""operator"":""equals"",""value"":""false""}]",ach_enrolled,FIX_ACCOUNT,100,2026-04-20,,None,,false,CSMS 68340863,Draft
+Name,Rule_Key__c,Error_Message__c,Conditions__c,Required_Facts__c,Route__c,Priority__c,Effective_From__c,Effective_To__c,Deadline_Basis__c,Deadline_Days__c,Needs_Human__c,Notice_Number__c,Review_Status__c,Source_Quote__c
+DUTY-CALC-01,DUTY-CALC-01,UNABLE TO CALCULATE DUTY-'X' DUTY COMP CODE,[],,COUNSEL_REVIEW,100,2026-04-20,2026-12-21,None,,true,,Draft,
+DUTY-CALC-02,DUTY-CALC-02,UNABLE TO CALCULATE DUTY-'X' DUTY COMP CODE,[],,RESUBMIT,100,2026-12-21,,None,,false,CSMS 70729566,Draft,
+PSC-PAY-01,PSC-PAY-01,PSC PAYMENT PROCESSING NOT COMPLETE,"[{""field"":""psc_payment_posted"",""operator"":""equals"",""value"":""false""}]",psc_payment_posted,WAIT,100,2026-12-21,,None,,false,CSMS 70729566,Draft,
+PSC-PAY-02,PSC-PAY-02,PSC PAYMENT PROCESSING NOT COMPLETE,"[{""field"":""psc_payment_posted"",""operator"":""equals"",""value"":""true""}]",psc_payment_posted,RESUBMIT,100,2026-12-21,,None,,false,CSMS 70729566,Draft,
+INVALID-HTS-01,INVALID-HTS-01,INVALID HTS,[],,CORRECT_THEN_RESUBMIT,100,2026-06-25,,None,,false,CSMS 69056483,Draft,
+INVALID-HTS-02,INVALID-HTS-02,INVALID HTS,"[{""field"":""entry_type"",""operator"":""equals"",""value"":""06""},{""field"":""correction_changes_ieepa_number"",""operator"":""equals"",""value"":""true""}]",entry_type;correction_changes_ieepa_number,COUNSEL_REVIEW,10,2026-08-21,,None,,true,CSMS 69635410,Draft,This update adds a new validation that prevents filers from submitting a Post Summary Correction (PSC) for a Foreign Trade Zone (FTZ) entry type 06 if the International Emergency Economic Powers Act (IEEPA) HTS is modified in any way.
+HTS-MISMATCH-01,HTS-MISMATCH-01,HTS RELATIONSHIP MISMATCH,[],,CORRECT_THEN_RESUBMIT,100,2026-06-25,,None,,false,CSMS 69056483,Draft,
+HTS-MISMATCH-02,HTS-MISMATCH-02,HTS RELATIONSHIP MISMATCH,"[{""field"":""entry_type"",""operator"":""equals"",""value"":""06""},{""field"":""correction_changes_ieepa_number"",""operator"":""equals"",""value"":""true""}]",entry_type;correction_changes_ieepa_number,COUNSEL_REVIEW,10,2026-08-21,,None,,true,CSMS 69635410,Draft,This update adds a new validation that prevents filers from submitting a Post Summary Correction (PSC) for a Foreign Trade Zone (FTZ) entry type 06 if the International Emergency Economic Powers Act (IEEPA) HTS is modified in any way.
+UNDER-REVIEW-01,UNDER-REVIEW-01,ENTRY SUMMARY UNDER REVIEW,[],,WAIT,100,2026-04-20,,None,,false,,Draft,
+NO-IEEPA-01,NO-IEEPA-01,NO IEEPA HTS ON ENTRY,[],,DROP,100,2026-04-20,,None,,true,CSMS 68340863,Draft,
+FINAL-LIQ-01,FINAL-LIQ-01,ENTRY SUMMARY IS IN FINAL LIQUIDATION STATUS,[],,COUNSEL_REVIEW,100,2026-04-20,2026-12-18,None,,true,CSMS 68315804,Draft,
+FINAL-LIQ-02,FINAL-LIQ-02,ENTRY SUMMARY IS IN FINAL LIQUIDATION STATUS,[],,COUNSEL_REVIEW,100,2026-12-18,,None,,true,CIT Slip Op. 26-156,Draft,
+PROTEST-01,PROTEST-01,PROTEST ON ENTRY,[],,COUNSEL_REVIEW,100,2026-04-20,,Liquidation date,180,true,CSMS 68340863;19 USC 1514,Draft,"19 U.S.C. 1514(c)(3): A protest of a decision, order, or finding described in subsection (a) shall be filed with the Customs Service within 180 days after but not before— (A) date of liquidation or reliquidation"
+BANK-01,BANK-01,REFUND STUCK: NO BANK DETAILS,"[{""field"":""ach_enrolled"",""operator"":""equals"",""value"":""false""}]",ach_enrolled,FIX_ACCOUNT,100,2026-04-20,,None,,false,CSMS 68340863,Draft,
