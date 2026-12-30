@@ -147,9 +147,13 @@ private class RefundActionsTest {
             lines[0]
         );
         assertContains(lines[1], noDeadline.CaseNumber);
-        assertContains(lines[1], 'no deadline set yet (not diagnosed, or none applies)');
+        assertContains(lines[1], 'deadline not checked yet');
         assertContains(lines[2], small.CaseNumber);
         assertContains(lines[3], noAmount.CaseNumber);
+        RefundDiagnoser.Request diagnose = new RefundDiagnoser.Request();
+        diagnose.case_id = noDeadline.Id;
+        RefundDiagnoser.diagnose(new List<RefundDiagnoser.Request>{ diagnose });
+        assertContains(RefundQueueFinder.rank(requests)[0].message.split('\n')[1], 'last check gave no deadline');
         Assert.areEqual('Open refund rejection cases in all: 4.', lines[4]);
         Assert.areEqual(2, results[1].message.split('\n').size(), results[1].message);
         assertContains(results[2].message, 'this shows up to 1.');

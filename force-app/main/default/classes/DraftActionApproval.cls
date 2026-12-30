@@ -28,7 +28,17 @@ public with sharing class DraftActionApproval {
             FROM Diagnosis__c
             WHERE Id IN :diagnosisIds
         ]);
+        // Several at once only for confirmed, conflict-free RESUBMIT drafts, whichever way they are approved
+        Map<Id, DraftReview> together = approving.size() > 1 && oldDrafts != null
+            ? DraftReview.load(oldDrafts.keySet()) : new Map<Id, DraftReview>();
         for (Draft_Action__c draft : approving) {
+            if (approving.size() > 1) {
+                String problem = together.containsKey(draft.Id) ? together.get(draft.Id).batchProblem() : 'it can\'t be checked';
+                if (problem != null) {
+                    draft.addError('Approve this draft on its own, because ' + problem + '.');
+                    continue;
+                }
+            }
             Diagnosis__c diagnosis = diagnoses.get(draft.Diagnosis__c);
             // Never approve what can't be checked
             if (diagnosis == null) {

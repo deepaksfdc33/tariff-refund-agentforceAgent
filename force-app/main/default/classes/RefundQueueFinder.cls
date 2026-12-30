@@ -13,7 +13,7 @@ public with sharing class RefundQueueFinder {
     @InvocableMethod(label='Which_Rejected_Entries_To_Work_First' description='Ranks open refund rejections by amount at risk, then by deadline')
     public static List<Result> rank(List<Request> requests) {
         List<Case> top = [
-            SELECT CaseNumber, Error_Message__c, Amount_At_Risk__c, Action_Deadline__c, Entry__r.Entry_Number__c,
+            SELECT CaseNumber, Error_Message__c, Amount_At_Risk__c, Action_Deadline__c, Current_Diagnosis__c, Entry__r.Entry_Number__c,
                 Entry__r.Importer__r.Name
             FROM Case
             WHERE RecordType.DeveloperName = 'Refund_Rejection' AND IsClosed = FALSE
@@ -33,7 +33,7 @@ public with sharing class RefundQueueFinder {
                 Case c = top[i];
                 lines.add((i + 1) + '. Case ' + c.CaseNumber + ' | ' + RefundCaseFinder.importerName(c) + ' | '
                     + c.Entry__r?.Entry_Number__c + ' | ' + c.Error_Message__c + ' | ' + RefundCaseFinder.money(c.Amount_At_Risk__c)
-                    + ' | ' + deadline(c.Action_Deadline__c));
+                    + ' | ' + deadline(c));
             }
             lines.add('Open refund rejection cases in all: ' + total + '.');
             Result res = new Result();
@@ -43,9 +43,11 @@ public with sharing class RefundQueueFinder {
         return results;
     }
 
-    private static String deadline(Date due) {
+    private static String deadline(Case c) {
+        Date due = c.Action_Deadline__c;
         if (due == null) {
-            return 'no deadline set yet (not diagnosed, or none applies)';
+            // "Not checked" is not "none": an undiagnosed case may have a deadline running
+            return c.Current_Diagnosis__c == null ? 'deadline not checked yet' : 'last check gave no deadline';
         }
         Integer days = Date.today().daysBetween(due);
         return days < 0 ? 'deadline passed on ' + String.valueOf(due) : days + ' days to deadline';

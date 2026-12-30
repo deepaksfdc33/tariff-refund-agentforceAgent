@@ -28,6 +28,18 @@
         <apexClass>RefundQueueFinder</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <classAccesses>
+        <apexClass>RefundBrokerCheck</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>PendingApprovalsFinder</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>DraftDecider</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <description>Data loads and tests by the project owner. Cannot approve drafts.</description>
     <fieldPermissions>
         <editable>true</editable>
@@ -212,6 +224,11 @@
     <fieldPermissions>
         <editable>true</editable>
         <field>Draft_Action__c.Draft_Text__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>true</editable>
+        <field>Draft_Action__c.Rejection_Reason__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>

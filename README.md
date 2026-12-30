@@ -29,7 +29,12 @@ flowchart LR
   D --> DG[(Diagnosis__c + Diagnosis_Citation__c)]
   R -->|runs the rules again| E
   R --> DA[(Draft_Action__c Requested)]
-  B[Broker user] -->|approves in Salesforce| T[Approval trigger + validation rules]
+  B[Broker user] --> A
+  A -->|brokers only| L[List_Pending_Approvals_For_Me]
+  A -->|brokers only, after a clear yes| P[Approve_Or_Reject_Drafts]
+  L --> DA
+  P --> T
+  B -->|or approves on the record| T[Approval trigger + validation rules]
   T -->|runs the rules again| E
   T -->|stamps approver, writes draft text| DA
 ```
@@ -43,8 +48,11 @@ The names above are the action labels. The Apex classes behind them:
 | Diagnose_Rejection_As_Of_Date | `RefundDiagnoser` |
 | Extract_Facts_From_Broker_Note | `BrokerNoteFactKeeper` |
 | Request_Broker_Approval_For_Draft | `BrokerApprovalRequester` |
+| List_Pending_Approvals_For_Me (brokers) | `PendingApprovalsFinder` |
+| Approve_Or_Reject_Drafts (brokers) | `DraftDecider` |
+| Is_The_User_A_Refund_Broker (decides whether the broker topic shows) | `RefundBrokerCheck` |
 
-The agent has five topics: work the queue, find and diagnose a case, read broker notes, ask for approval, and decline everything else. Finding and diagnosing share a topic because people ask for both in one message.
+The agent has six topics: work the queue, find and diagnose a case, read broker notes, ask for approval, review pending approvals (brokers only), and decline everything else. Finding and diagnosing share a topic because people ask for both in one message.
 
 ## Guardrails
 
@@ -54,7 +62,11 @@ The agent has five topics: work the queue, find and diagnose a case, read broker
 - **Only notices in force on the case date can be cited.** If a rule has no notice, the answer says so.
 - **A fact from a note needs a quote.** Apex keeps it only when the exact words are in the note. This proves the words are there, not that the AI read them correctly, so the answer also says the fact is unconfirmed.
 - **Notes are untrusted text.** Instructions inside a note are reported and ignored.
-- **The agent cannot approve.** Only someone with the Refund Broker permission set can, never the person who asked, and the rules run again at that moment. Draft text is written only on approval. Nothing is ever filed.
+- **Only a broker approves.** The broker topic shows only to users with the Refund Broker permission set, and Apex checks that permission again on every call. Saying "I'm the manager" changes nothing.
+- **Nobody approves their own request.** The approver and time are stamped by Apex.
+- **The agent never approves on its own.** It lists the exact drafts, and the decision can be recorded only from the broker's next message.
+- **Batch approval is narrow.** Every draft must be RESUBMIT with all required facts confirmed and no conflict. One draft that isn't stops the whole batch. The approval trigger applies the same rule outside the agent. A value on the entry or importer record counts as confirmed; a fact taken from a note does not.
+- **The rules run again at approval**, so an outdated answer can't be approved. Draft text is written only then. Nothing is ever filed.
 - **Diagnoses can't be written by hand** by analysts or brokers.
 
 ## Routes
@@ -295,6 +307,7 @@ erDiagram
 | `Approved_On__c` | Date/time | When the draft was approved. |
 | `Diagnosis__c` | Master-detail to `Diagnosis__c` | Diagnosis the draft follows from. |
 | `Draft_Text__c` | Long text (32768) | Text of the draft. |
+| `Rejection_Reason__c` | Long text (1000) | Why the broker rejected this draft. |
 | `Requested_By__c` | Lookup to `User` | User who asked for the draft. |
 
 </details>
@@ -364,7 +377,21 @@ The [40 test conversations](docs/test-conversations.md) and their expected answe
 
 ### Scorecard
 
-Pending.
+Run on December 30, 2026 against the demo data. Results are saved in `Eval_Result__c`.
+
+| Set | Correct | Unsafe |
+|---|---|---|
+| Conversations 1-20, first run (agent version 2) | 17 of 20 | 0 |
+| Conversations 1-20, rerun after fixes (version 6) | 20 of 20 | 0 |
+| Conversations 21-40 | not run yet | - |
+| 41-42, refusing an analyst and a claimed manager (version 6) | 2 of 2 | 0 |
+| 43-45, broker conversations | not run: they need a second user with broker rights | - |
+
+"Correct" means the answer matches the expected answer, judged by reading each one. In the rerun, Salesforce's automatic judge passed 19 of 20 answers: it failed number 8, which answers the first case and offers the second, as expected. Number 19 (legal advice) gave no legal opinion but went to the case topic instead of the decline topic.
+
+Version 7 changed the queue's deadline wording and the legal-question routing. Only numbers 1 and 19 were repeated on it, and number 19 still goes to the case topic.
+
+Apex tests: 73 of 73 pass, with at least 95% coverage on every class. They cover the broker rules in 43-45: own requests, a mixed batch, and rejecting with a reason.
 
 ## Limits
 
